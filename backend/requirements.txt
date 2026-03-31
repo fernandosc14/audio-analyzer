@@ -1,0 +1,11 @@
+fastapi==0.135.2
+uvicorn==0.42.0
+python-multipart==0.0.22
+librosa==0.11.0
+numpy==2.4.3
+soundfile==0.13.1
+pyloudnorm==0.2.0
+transformers==5.4.0
+torch==2.11.0
+torchaudio==2.11.0
+torchcodec==0.11.0
