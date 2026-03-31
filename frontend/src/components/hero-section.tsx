@@ -1,9 +1,15 @@
 "use client";
 
-import FileInput from "@/components/file-input";
 import { useRef, useState } from "react";
 
-const HeroSection = () => {
+import FileInput from "@/components/file-input";
+
+interface HeroSectionProps {
+  loading: boolean;
+  setLoading?: (v: boolean) => void;
+}
+
+const HeroSection = ({ loading, setLoading }: HeroSectionProps) => {
   const [fileInputHover, setFileInputHover] = useState(false);
   const fileInputRef = useRef<any>(null);
 
@@ -31,7 +37,6 @@ const HeroSection = () => {
           <p className="mb-6 text-base opacity-90">
             Audio Mix Analyzer gives you detailed insights into your mix, including frequency balance, dynamic range, stereo width, and more. It also provides actionable recommendations to help you achieve a professional sound.
           </p>
-          {/* Ao clicar - fazer hover no input e/ou selecionar ficheiro para upload  */}
           <button
             className="bg-teal-500 hover:bg-teal-400 text-white font-semibold px-6 py-3 rounded-full shadow transition mb-8 md:mb-12 cursor-pointer"
             onClick={handleTryItNow}
@@ -45,9 +50,9 @@ const HeroSection = () => {
             ref={fileInputRef}
             className="w-full max-w-md min-h-[340px] bg-white/10 border-2 border-dashed border-white/30 rounded-2xl flex flex-col items-center justify-center p-8 backdrop-blur-sm"
           >
-            <FileInput forceHover={fileInputHover} />
+            <FileInput forceHover={fileInputHover} loading={loading} setLoading={setLoading} />
             <div className="mt-4 text-black/40 text-center text-sm">
-              WAV, FLAC or MP3
+              WAV or MP3
             </div>
           </div>
         </div>

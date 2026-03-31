@@ -1,12 +1,14 @@
 "use client";
 
 import * as React from "react";
+
+import { cn } from "@/lib/utils";
+
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 import { Loader, Upload, X } from "lucide-react";
 import { analyzeAudio } from "@/lib/analyze-audio";
 import { saveFeedback } from "@/lib/feedback-storage";
-import { useRouter } from "next/navigation";
-import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -20,45 +22,49 @@ import {
   FileUploadTrigger,
 } from "@/components/ui/file-upload";
 
-export const title = "Basic Dropzone";
-
+export const title = "Dropzone";
 
 interface FileInputProps {
   forceHover?: boolean;
   onAnalyze?: (file: File) => void;
+  loading?: boolean;
+  setLoading?: (v: boolean) => void;
 }
 
-const FileInput = ({ forceHover = false, onAnalyze }: FileInputProps) => {
+
+const FileInput = ({ forceHover = false, onAnalyze, loading: loadingProp, setLoading: setLoadingProp }: FileInputProps) => {
   const [files, setFiles] = React.useState<File[]>([]);
-  const [loading, setLoading] = React.useState(false);
+  const [internalLoading, setInternalLoading] = React.useState(false);
+
+  const loading = loadingProp !== undefined ? loadingProp : internalLoading;
+  const setLoading = setLoadingProp || setInternalLoading;
+  
   const router = useRouter();
 
   const handleFileChange = async (newFiles: File[]) => {
-    setFiles(newFiles);
     if (newFiles.length > 0) {
+      const file = newFiles[0];
+
+      setFiles(newFiles);
       setLoading(true);
       try {
-        const result = await analyzeAudio(newFiles[0]);
+        const result = await analyzeAudio(file);
         const feedbackId = saveFeedback(result);
         router.replace(`/feedback/${feedbackId}`);
       } catch (error: any) {
-        toast('Error analyzing audio', {
+        toast.error('Error analyzing audio', {
           description: error.message || 'Unknown error',
         });
       } finally {
         setLoading(false);
       }
-    }
-    if (newFiles.length > 0 && onAnalyze) {
-      onAnalyze(newFiles[0]);
+      if (onAnalyze) {
+        onAnalyze(file);
+      }
+    } else {
+      setFiles([]);
     }
   };
-
-  const onFileReject = React.useCallback((file: File, message: string) => {
-    toast(message, {
-      description: `"${file.name.length > 20 ? `${file.name.slice(0, 20)}...` : file.name}" has been rejected`,
-    });
-  }, []);
 
   return (
     <>
@@ -71,13 +77,25 @@ const FileInput = ({ forceHover = false, onAnalyze }: FileInputProps) => {
       <FileUpload
         maxFiles={1}
         maxSize={20 * 1024 * 1024}
+        accept=".wav,.mp3,audio/wav,audio/x-wav,audio/wave,audio/mp3,audio/mpeg"
         className={cn(
           "w-full max-w-md h-full text-black hover:bg-teal-500 hover:text-white transition-colors rounded-lg cursor-pointer",
           forceHover && "bg-teal-500 text-white"
         )}
         value={files}
         onValueChange={handleFileChange}
-        onFileReject={onFileReject}
+        onFileReject={(file, message) => {
+          setFiles([]);
+          let errorMsg = message;
+          if (message.toLowerCase().includes('file type')) {
+            errorMsg = 'Only WAV or MP3 files are allowed.';
+          } else if (message.toLowerCase().includes('file size')) {
+            errorMsg = 'File size must be 20MB or less.';
+          }
+          toast.error('File rejected', {
+            description: `"${file.name.length > 20 ? file.name.slice(0, 20) + '...' : file.name}" - ${errorMsg}`,
+          });
+        }}
         multiple={false}
         disabled={loading}
       >

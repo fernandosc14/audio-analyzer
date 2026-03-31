@@ -21,7 +21,13 @@ type NavigationItem = {
   href: string
 }[]
 
-const Navbar = ({ navigationData }: { navigationData: NavigationItem }) => {
+interface NavbarProps {
+  loading?: boolean;
+  setLoading?: (loading: boolean) => void;
+  navigationData: NavigationItem;
+}
+
+const Navbar = ({ loading = false, navigationData }: NavbarProps) => {
   const [open, setOpen] = useState(false);
 
   return (
@@ -32,19 +38,40 @@ const Navbar = ({ navigationData }: { navigationData: NavigationItem }) => {
             <Link
               key={item.title}
               href={item.href}
-              className='hover:text-primary max-md:hidden'
+              aria-disabled={loading}
+              tabIndex={loading ? -1 : 0}
+              className={
+                'hover:text-primary max-md:hidden' +
+                (loading ? ' pointer-events-none opacity-50' : '')
+              }
+              onClick={loading ? (e) => e.preventDefault() : undefined}
             >
               {item.title}
             </Link>
           ))}
-          <Link href="/">
+          <Link
+            href="/"
+            aria-disabled={loading}
+            tabIndex={loading ? -1 : 0}
+            className={
+              'title-highlight tracking-wide' +
+              (loading ? ' pointer-events-none opacity-50' : '')
+            }
+            onClick={loading ? (e) => e.preventDefault() : undefined}
+          >
             <span className="title-highlight tracking-wide">Audio Mix Analyzer</span>
           </Link>
           {navigationData.slice(Math.ceil(navigationData.length / 2)).map(item => (
             <Link
               key={item.title}
               href={item.href}
-              className='hover:text-primary max-md:hidden'
+              aria-disabled={loading}
+              tabIndex={loading ? -1 : 0}
+              className={
+                'hover:text-primary max-md:hidden' +
+                (loading ? ' pointer-events-none opacity-50' : '')
+              }
+              onClick={loading ? (e) => e.preventDefault() : undefined}
             >
               {item.title}
             </Link>
@@ -52,7 +79,12 @@ const Navbar = ({ navigationData }: { navigationData: NavigationItem }) => {
         </div>
 
         <div className='flex items-center gap-6'>
-          <Button onClick={() => setOpen(true)} variant='ghost' size='icon'>
+          <Button 
+            onClick={() => setOpen(true)} 
+            variant='ghost' 
+            size='icon'
+            disabled={loading}
+          >
             <SearchIcon />
             <span className='sr-only'>Search</span>
           </Button>
@@ -63,7 +95,7 @@ const Navbar = ({ navigationData }: { navigationData: NavigationItem }) => {
                 <CommandEmpty>No results found.</CommandEmpty>
                 <CommandGroup heading="Navigation">
                   {navigationData?.map((item) => (
-                    <CommandItem key={item.title} onSelect={() => window.location.href = item.href}>
+                    <CommandItem key={item.title} onSelect={() => window.location.href = item.href} aria-disabled={loading}>
                       {item.title}
                     </CommandItem>
                   ))}
