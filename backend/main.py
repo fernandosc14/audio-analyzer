@@ -1,0 +1,58 @@
+from __future__ import annotations
+
+import logging
+import sys
+from pathlib import Path
+
+import uvicorn
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+logging.basicConfig(
+    level=logging.DEBUG if any("--debug" in a for a in sys.argv) else logging.INFO,
+    format="%(asctime)s [%(levelname)-8s] %(name)s: %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
+_logger = logging.getLogger("audio_analyzer")
+
+app = FastAPI(
+    title="Audio Analyzer",
+    description="Professional music track evaluation API with genre adaptive scoring.",
+    version="1.0.0",
+)
+
+_FRONTEND_ORIGINS = [
+    "http://localhost:3000",
+    "http://localhost:5173",
+    "http://localhost:4173",
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_FRONTEND_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+from api.routes import router as api_router
+
+app.include_router(api_router)
+
+@app.on_event("startup")
+async def _startup() -> None:
+    _logger.info("Audio Analyzer backend started")
+
+
+@app.on_event("shutdown")
+async def _shutdown() -> None:
+    _logger.info("Audio Analyzer backend stopped")
+
+if __name__ == "__main__":
+    module_dir = Path(__file__).resolve().parent
+    uvicorn.run(
+        "main:app",
+        host="0.0.0.0",
+        port=8000,
+        reload=any("--reload" in a for a in sys.argv),
+        app_dir=str(module_dir),
+    )
