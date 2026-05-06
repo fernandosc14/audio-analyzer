@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from typing import Dict, List, Any
 
 from scoring_engine.scoring import score_features
@@ -68,10 +69,54 @@ def format_feedback(
     total_score, component_breakdown = score_features(analysis, genre)
 
     issues = analyze_issues(analysis, genre)
+    
+    for i in issues:
+        try:
+            if getattr(i, "code", "") == "dynamic_range":
+                actual = float(getattr(i, "actual", 0) or 0)
+                expected = getattr(i, "expected", None) or []
+                if expected and len(expected) >= 2:
+                    expected_max = float(expected[1])
+                    if actual > expected_max:
+                        if i.severity in ("low", "info"):
+                            i.severity = "medium"
+                        if actual > expected_max * 1.5:
+                            i.severity = "high"
+        except Exception:
+            pass
 
     advisor = LLMAdvisor()
     genre_cfg = load_config(genre)
     suggestions_struct = advisor.generate(issues, analysis, genre_cfg)
+    def _postprocess_suggestion(item: dict) -> dict:
+        title = (item.get("title") or "").strip()
+        text = (item.get("text") or "").strip()
+        low = text.lower()
+
+        if "dynamic" in low and "increase" in low:
+            text = re.sub(r"(?i)increase", "reduce", text)
+
+        if "clip" in low or "clipp" in low:
+            if "true-peak" not in low and "true peak" not in low:
+                text = text.rstrip(".") + ". Apply a true-peak limiter at -1 dBTP and reduce master gain where needed."
+
+        if "loud" in low and "-3.5" not in text and "-3.50" not in text:
+            text = text.rstrip(".") + " Aim for -3.5 dB or lower to meet genre expectations."
+
+        try:
+            tempo_val = float(analysis.get("tempo", 0) or 0)
+            tempo_range = genre_cfg.get("tempo") if isinstance(genre_cfg, dict) else None
+            if tempo_range and isinstance(tempo_range, (list, tuple)) and len(tempo_range) == 2:
+                min_t, max_t = tempo_range
+                if tempo_val > 0 and tempo_val < min_t * 0.6:
+                    if "half" not in low and "double" not in low:
+                        text = text.rstrip(".") + " Note: detected tempo may be half-time—consider doubling the BPM if appropriate."
+        except Exception:
+            pass
+
+        return {"title": title, "text": text}
+
+    suggestions_struct = [(_postprocess_suggestion(s) if isinstance(s, dict) else s) for s in suggestions_struct]
     suggestions_texts: List[str] = []
     for s in suggestions_struct:
         if isinstance(s, dict):
@@ -80,6 +125,16 @@ def format_feedback(
             suggestions_texts.append(f"{t}: {body}" if t else body)
         else:
             suggestions_texts.append(str(s))
+
+    rounded_metrics: Dict[str, Any] = {}
+    for k, v in ({**(component_breakdown or {}), **(analysis or {})}).items():
+        try:
+            if isinstance(v, (float, int)) and not isinstance(v, bool):
+                rounded_metrics[k] = round(float(v), 2)
+            else:
+                rounded_metrics[k] = v
+        except Exception:
+            rounded_metrics[k] = v
 
     payload = {
         "genre": genre,
@@ -90,7 +145,7 @@ def format_feedback(
         "ai_suggestions": suggestions_struct,
         "suggestions": suggestions_texts,
         "ai_feedback": suggestions_texts,
-        "metrics": {**(component_breakdown or {}), **(analysis or {})},
+        "metrics": rounded_metrics,
         "summary": _compose_summary(total_score, issues),
     }
     _logger.debug("Feedback payload constructed: %s", payload)

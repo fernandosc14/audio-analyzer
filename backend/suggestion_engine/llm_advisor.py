@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import re
+import json
 import logging
 
 from dotenv import load_dotenv
@@ -179,12 +180,16 @@ class LLMAdvisor:
         return (
             "You are a professional audio-engineering assistant. Based on the "
             "following analysis of a music track, provide concise improvement "
-            "suggestions (0-5 bullet points). Keep advice genre-specific and "
+            "suggestions (0-5 items). Keep advice genre-specific and "
             "actionable.\n\n"
             f"Detected issues:{issue_section}\n\n"
             f"Audio features: {analysis_section}\n"
             f"Genre expectations: {genre_section}\n\n"
-            "Suggestions:\nRespond with 0-5 bullet points only. Only provide suggestions if there are meaningful improvements to make based on the detected issues and the analysis. If the track meets technical expectations and no actionable improvements are necessary, return an empty response or no bullets. For each suggestion you do provide, start with a short title (under 8 words), then a hyphen and the suggestion text, e.g. `Title - Suggestion details.` Do not include an introductory sentence."
+            "Output requirements:\n"
+            "Return a JSON array and only a JSON array. The array must contain zero or more objects; each object must have the keys `title` (short, under 8 words) and `text` (the suggestion body).\n"
+            "If no suggestions are necessary, return an empty array: []\n"
+            "Do not include any extra prose, bullet markers, or markdown. Example output:\n"
+            "[{\"title\": \"Lower Gain\", \"text\": \"Reduce master gain by 2-3 dB.\"}]"
         )
 
     def generate(
@@ -205,6 +210,42 @@ class LLMAdvisor:
 
     @staticmethod
     def _parse_response(response: str) -> List[str]:
+        try:
+            m = re.search(r"```(?:json)?\s*(\[.*?\])\s*```", response, re.DOTALL | re.IGNORECASE)
+            json_text = None
+            if m:
+                json_text = m.group(1)
+            else:
+                start = response.find("[")
+                if start != -1:
+                    depth = 0
+                    for i in range(start, len(response)):
+                        if response[i] == "[":
+                            depth += 1
+                        elif response[i] == "]":
+                            depth -= 1
+                            if depth == 0:
+                                json_text = response[start : i + 1]
+                                break
+            if json_text:
+                try:
+                    parsed = json.loads(json_text)
+                    if isinstance(parsed, list):
+                        out: List[Dict[str, str]] = []
+                        for item in parsed:
+                            if isinstance(item, dict):
+                                title = str(item.get("title", "") or "").strip()
+                                text = str(item.get("text", "") or "").strip()
+                                if not title and text:
+                                    title = text.split(".", 1)[0][:80].strip()
+                                out.append({"title": title, "text": text})
+                        return out
+                except Exception:
+                    pass
+
+        except Exception:
+            pass
+
         suggestions: List[str] = []
         raw_lines = response.splitlines()
         paragraphs: List[str] = []
