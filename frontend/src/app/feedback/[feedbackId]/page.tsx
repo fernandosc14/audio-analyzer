@@ -4,6 +4,7 @@ import * as React from "react";
 import { useParams } from "next/navigation";
 import { getFeedback } from "@/lib/feedback-storage";
 import Navbar from "@/components/navbar";
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 import { navigationData } from "@/navigationData";
 
 const FeedbackPage = () => {
@@ -32,10 +33,10 @@ const FeedbackPage = () => {
                 <section className="flex flex-col items-center gap-2 pb-2 border-b border-gray-100">
                   <div className="font-bold text-gray-600 tracking-widest text-xs mb-1 uppercase">SCORE</div>
                   <div className="text-5xl font-extrabold text-blue-700 drop-shadow-sm">
-                    {feedback.score ?? '--'}<span className="text-lg font-normal text-gray-400">/10</span>
+                    {feedback.score ?? '--'}<span className="text-lg font-normal text-gray-400">/100</span>
                   </div>
                   <div className="text-base font-semibold mt-1 px-3 py-1 rounded-full bg-blue-50 text-blue-700">
-                    {feedback.score >= 8 ? 'Excellent' : feedback.score >= 6 ? 'Good' : feedback.score >= 4 ? 'Needs Improvement' : 'Poor'}
+                    {feedback.score >= 80 ? 'Excellent' : feedback.score >= 60 ? 'Good' : feedback.score >= 40 ? 'Needs Improvement' : 'Poor'}
                   </div>
                 </section>
 
@@ -64,11 +65,23 @@ const FeedbackPage = () => {
                 <section className="pb-2 border-b border-gray-100">
                   <div className="font-bold text-gray-600 tracking-widest text-xs mb-2 uppercase">SUGGESTIONS</div>
                   {Array.isArray(feedback.ai_suggestions) && feedback.ai_suggestions.length > 0 ? (
-                    <ul className="list-disc pl-6 space-y-2">
-                      {feedback.ai_suggestions.map((tip: string, idx: number) => (
-                        <li key={idx} className="text-gray-700 font-medium">{tip}</li>
-                      ))}
-                    </ul>
+                    <Accordion type="multiple" className="w-full">
+                      {feedback.ai_suggestions.map((item: any, idx: number) => {
+                        const isObj = typeof item === 'object' && item !== null;
+                        const title = isObj ? item.title || (String(item.text || '')).slice(0, 80) : String(item).slice(0, 80);
+                        const text = isObj ? item.text || String(item.title || '') : String(item);
+                        return (
+                          <AccordionItem key={idx} value={`sugg-${idx}`}>
+                            <AccordionTrigger>
+                              {title.length > 80 ? `${title.slice(0, 80).trim()}…` : title}
+                            </AccordionTrigger>
+                            <AccordionContent>
+                              <p className="text-gray-700">{text}</p>
+                            </AccordionContent>
+                          </AccordionItem>
+                        );
+                      })}
+                    </Accordion>
                   ) : (
                     <span className="text-gray-400">No suggestions available.</span>
                   )}

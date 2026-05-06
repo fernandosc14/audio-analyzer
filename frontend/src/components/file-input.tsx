@@ -35,6 +35,7 @@ interface FileInputProps {
 const FileInput = ({ forceHover = false, onAnalyze, loading: loadingProp, setLoading: setLoadingProp }: FileInputProps) => {
   const [files, setFiles] = React.useState<File[]>([]);
   const [internalLoading, setInternalLoading] = React.useState(false);
+  const [genre, setGenre] = React.useState<string>("");
 
   const loading = loadingProp !== undefined ? loadingProp : internalLoading;
   const setLoading = setLoadingProp || setInternalLoading;
@@ -48,18 +49,19 @@ const FileInput = ({ forceHover = false, onAnalyze, loading: loadingProp, setLoa
       setFiles(newFiles);
       setLoading(true);
       try {
-        const result = await analyzeAudio(file);
-        const feedbackId = saveFeedback(result);
-        router.replace(`/feedback/${feedbackId}`);
+        if (onAnalyze) {
+          await onAnalyze(file);
+        } else {
+          const result = await analyzeAudio(file, genre);
+          const feedbackId = saveFeedback(result);
+          router.replace(`/feedback/${feedbackId}`);
+        }
       } catch (error: any) {
         toast.error('Error analyzing audio', {
           description: error.message || 'Unknown error',
         });
       } finally {
         setLoading(false);
-      }
-      if (onAnalyze) {
-        onAnalyze(file);
       }
     } else {
       setFiles([]);
@@ -68,6 +70,28 @@ const FileInput = ({ forceHover = false, onAnalyze, loading: loadingProp, setLoa
 
   return (
     <>
+      <div className="w-full max-w-md mb-4">
+        <label htmlFor="genre-select" className="block text-sm font-medium mb-1">Gênero musical</label>
+        <select
+          id="genre-select"
+          className="w-full border rounded px-2 py-1"
+          value={genre}
+          onChange={e => setGenre(e.target.value)}
+          disabled={loading}
+        >
+          <option value="">Selecione o gênero</option>
+          <option value="pop">Pop</option>
+          <option value="rock">Rock</option>
+          <option value="hiphop">Hip-Hop</option>
+          <option value="eletronica">Eletrônica</option>
+          <option value="jazz">Jazz</option>
+          <option value="classica">Clássica</option>
+          <option value="sertanejo">Sertanejo</option>
+          <option value="funk">Funk</option>
+          <option value="dubstep">Dubstep</option>
+          <option value="outro">Outro</option>
+        </select>
+      </div>
       {loading && (
         <div className="w-full flex justify-center items-center mb-4">
           <Loader className="size-4 animate-spin" />
@@ -77,7 +101,7 @@ const FileInput = ({ forceHover = false, onAnalyze, loading: loadingProp, setLoa
       <FileUpload
         maxFiles={1}
         maxSize={20 * 1024 * 1024}
-        accept=".wav,.mp3,audio/wav,audio/x-wav,audio/wave,audio/mp3,audio/mpeg"
+        accept=".wav,.mp3,audio/wav,audio/mpeg,audio/mp3"
         className={cn(
           "w-full max-w-md h-full text-black hover:bg-teal-500 hover:text-white transition-colors rounded-lg cursor-pointer",
           forceHover && "bg-teal-500 text-white"
