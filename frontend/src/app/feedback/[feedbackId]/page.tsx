@@ -5,7 +5,6 @@ import { useParams } from "next/navigation";
 import { getFeedback } from "@/lib/feedback-storage";
 import { fixAudio, downloadFileFromUrl } from "@/lib/fix-audio";
 import { toast } from "sonner";
-import { useRef } from "react";
 import Navbar from "@/components/navbar";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 import { navigationData } from "@/navigationData";
@@ -16,7 +15,7 @@ const FeedbackPage = () => {
   const feedbackId = params?.feedbackId as string;
   const [feedback, setFeedback] = React.useState<AnalysisFeedback | null>(null);
   const [fixing, setFixing] = React.useState(false);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  
 
   React.useEffect(() => {
     if (feedbackId) {
@@ -64,16 +63,10 @@ const FeedbackPage = () => {
     }
   };
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-    await applyFix(files[0], true);
-    e.target.value = "";
-  };
+  
 
   const handleCorrectedDownload = async () => {
     if (!feedback) return;
-
     if (feedback.fixed_path) {
       setFixing(true);
       try {
@@ -90,7 +83,7 @@ const FeedbackPage = () => {
     if (feedback.source_path) {
       await applyFix({ sourcePath: feedback.source_path }, true);
     } else {
-      fileInputRef.current?.click();
+      toast.error?.('No source file available for automatic correction');
     }
   };
 
@@ -256,35 +249,56 @@ const FeedbackPage = () => {
                   )}
                 </section>
                 {showCorrectionDownload && (
-                  <section className="pt-4">
-                    <div className="font-bold text-gray-600 tracking-widest text-xs mb-2 uppercase">FIX</div>
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                      <input
-                        ref={fileInputRef}
-                        onChange={handleFileChange}
-                        type="file"
-                        accept="audio/*"
-                        id="fix-file-input"
-                        style={{ display: "none" }}
-                      />
-                      <button
-                        className="px-4 py-2 bg-blue-600 text-white rounded-md disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer hover:bg-blue-700 transition"
-                        onClick={handleCorrectedDownload}
-                        disabled={fixing}
-                      >
-                        {fixing ? 'Preparing download...' : 'Download corrected music'}
-                      </button>
-                      {scoreValue !== undefined && fixedScoreValue !== undefined && (
-                        <div className="text-sm font-medium text-gray-600">
-                          Score: <span className="text-gray-900">{scoreValue}</span>
-                          <span className="mx-2 text-gray-400">-&gt;</span>
-                          <span className={fixedScoreValue >= scoreValue ? "text-green-700" : "text-red-700"}>
-                            {fixedScoreValue}
-                          </span>
+                  <>
+                    <section className="pt-4 pb-2 border-t border-gray-100">
+                      <div className="font-bold text-gray-600 tracking-widest text-xs mb-2 uppercase">AUTOMATIC CORRECTION</div>
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                        <button
+                          className="px-4 py-2 bg-blue-600 text-white rounded-md disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer hover:bg-blue-700 transition"
+                          onClick={handleCorrectedDownload}
+                          disabled={fixing}
+                        >
+                          {fixing ? 'Preparing...' : 'Apply / Download'}
+                        </button>
+                      </div>
+                    </section>
+
+                    <section className="pt-4">
+                      <div className="font-bold text-gray-600 tracking-widest text-xs mb-2 uppercase">COMPARISON: ORIGINAL vs CORRECTED</div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="bg-gray-50 rounded p-3">
+                          <div className="text-sm font-semibold text-gray-700 mb-2">Original</div>
+                          <div className="text-sm text-gray-600">Score: <span className="font-semibold text-gray-900">{scoreValue ?? '--'}</span></div>
+                          <div className="mt-3">
+                            {feedback?.source_path ? (
+                              <div className="text-sm font-medium text-gray-700">Original file available</div>
+                            ) : (
+                              <div className="text-sm text-gray-400">No original file</div>
+                            )}
+                          </div>
                         </div>
-                      )}
-                    </div>
-                  </section>
+
+                        <div className="bg-gray-50 rounded p-3">
+                          <div className="text-sm font-semibold text-gray-700 mb-2">Corrected</div>
+                          <div className="text-sm text-gray-600">Score: <span className={fixedScoreValue !== undefined && fixedScoreValue >= scoreValue ? 'font-semibold text-green-700' : 'font-semibold text-red-700'}>{fixedScoreValue ?? '--'}</span></div>
+                          <div className="mt-3 flex gap-2">
+                            {feedback?.fixed_path ? (
+                              <a
+                                href={getDownloadUrl(feedback.fixed_path)}
+                                className="px-3 py-2 bg-white border rounded text-sm text-gray-700"
+                              >
+                                Download corrected
+                              </a>
+                            ) : (
+                              <button className="px-3 py-2 bg-white border rounded text-sm text-gray-400" disabled>
+                                No corrected file
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </section>
+                  </>
                 )}
               </>
             )}
