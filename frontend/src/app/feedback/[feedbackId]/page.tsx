@@ -98,6 +98,13 @@ const FeedbackPage = () => {
   const showCorrectionDownload = scoreValue !== undefined && scoreValue < 85;
   const fixedScoreValue = feedback?.fixed_score;
   const suggestions = feedback?.suggestions || feedback?.ai_suggestions || [];
+  const suggestionsSource = feedback?.suggestions_source;
+  const suggestionsSourceLabel =
+    suggestionsSource === "groq"
+      ? "AI suggestions"
+      : suggestionsSource === "rules"
+        ? "Rule-based suggestions"
+        : null;
   const scoreLabel =
     scoreValue === undefined
       ? '--'
@@ -153,7 +160,21 @@ const FeedbackPage = () => {
 
                 {/* SUGGESTIONS */}
                 <section className="pb-2 border-b border-gray-100">
-                  <div className="font-bold text-gray-600 tracking-widest text-xs mb-2 uppercase">SUGGESTIONS</div>
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <div className="font-bold text-gray-600 tracking-widest text-xs uppercase">SUGGESTIONS</div>
+                    {suggestionsSourceLabel && (
+                      <span
+                        className={
+                          "rounded-full px-2 py-0.5 text-xs font-semibold " +
+                          (suggestionsSource === "groq"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-gray-100 text-gray-600")
+                        }
+                      >
+                        {suggestionsSourceLabel}
+                      </span>
+                    )}
+                  </div>
                   {suggestions.length > 0 ? (
                     <Accordion type="multiple" className="w-full">
                       {suggestions.map((item: AudioSuggestion, idx: number) => {
