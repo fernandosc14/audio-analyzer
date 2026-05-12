@@ -2,6 +2,8 @@
 
 # dependencies
 frontend/node_modules
+backend/venv/
+venv/
 /.pnp
 .pnp.*
 .yarn/*
@@ -12,6 +14,8 @@ frontend/node_modules
 
 # testing
 /coverage
+.pytest_cache/
+backend/.pytest_cache/
 
 # next.js
 /frontend/.next/
@@ -23,6 +27,17 @@ frontend/node_modules
 # misc
 .DS_Store
 *.pem
+__pycache__/
+*.py[cod]
+*$py.class
+
+# local runtime artifacts
+tmp_uploads/
+backend/tmp_uploads/
+backend/fix_response*.json
+backend/openapi.json
+backend/test_download.*
+backend/tmp_debug_import.py
 
 # debug
 npm-debug.log*

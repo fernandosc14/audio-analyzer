@@ -34,9 +34,17 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-from api.routes import router as api_router
+src_path = Path(__file__).resolve().parent / "src"
+if str(src_path) not in sys.path:
+    sys.path.insert(0, str(src_path))
 
-app.include_router(api_router)
+try:
+    from audio_analyzer.api.v1.routes import router as api_router
+except Exception as exc:
+    _logger.exception("Failed to import API router: %s", exc)
+    raise
+
+app.include_router(api_router, prefix="/api")
 
 @app.on_event("startup")
 async def _startup() -> None:

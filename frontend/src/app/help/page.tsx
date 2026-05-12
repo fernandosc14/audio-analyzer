@@ -20,13 +20,13 @@ export default function HelpPage() {
           <AccordionItem value="item-2">
             <AccordionTrigger>Which audio formats are supported?</AccordionTrigger>
             <AccordionContent>
-              We support WAV, FLAC, and MP3 files up to 173MB.
+              We support WAV and MP3 files up to 20MB.
             </AccordionContent>
           </AccordionItem>
           <AccordionItem value="item-3">
             <AccordionTrigger>Are my files stored?</AccordionTrigger>
             <AccordionContent>
-              No, we do not store your files. They are used only for analysis and are deleted afterwards.
+              Uploaded files are stored temporarily so you can generate and download a corrected version without uploading again.
             </AccordionContent>
           </AccordionItem>
           <AccordionItem value="item-4">

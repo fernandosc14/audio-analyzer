@@ -1,4 +1,6 @@
-export async function analyzeAudio(file: File, genre?: string): Promise<any> {
+import type { AnalysisFeedback } from "@/lib/types";
+
+export async function analyzeAudio(file: File, genre?: string): Promise<AnalysisFeedback> {
   const formData = new FormData();
   formData.append('file', file);
   if (genre) {

@@ -23,11 +23,11 @@ export default function AboutPage() {
               <li>Support for WAV, FLAC, and MP3 files</li>
               <li>Fast, secure, and private analysis</li>
               <li>Actionable recommendations for improvement</li>
-              <li>No training on your music — your files remain yours</li>
+              <li>No training on your music - your files remain yours</li>
             </ul>
           </div>
           <p>
-            Whether you're preparing your track for streaming, distribution, or personal satisfaction, Audio Mix Analyzer is here to help you sound your best.
+            Whether you&apos;re preparing your track for streaming, distribution, or personal satisfaction, Audio Mix Analyzer is here to help you sound your best.
           </p>
         </div>
       </main>

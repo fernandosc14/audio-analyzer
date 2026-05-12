@@ -79,8 +79,10 @@ const Navbar = ({ loading = false, navigationData }: NavbarProps) => {
         </div>
 
         <div className='flex items-center gap-6'>
-          <Button 
-            onClick={() => setOpen(true)} 
+          <Button
+            onClick={() => {
+              if (!loading) setOpen(true);
+            }}
             variant='ghost' 
             size='icon'
             disabled={loading}
@@ -88,14 +90,21 @@ const Navbar = ({ loading = false, navigationData }: NavbarProps) => {
             <SearchIcon />
             <span className='sr-only'>Search</span>
           </Button>
-          <CommandDialog open={open} onOpenChange={setOpen}>
+          <CommandDialog open={open && !loading} onOpenChange={(nextOpen) => setOpen(loading ? false : nextOpen)}>
             <Command>
               <CommandInput placeholder="Search..." />
               <CommandList>
                 <CommandEmpty>No results found.</CommandEmpty>
                 <CommandGroup heading="Navigation">
                   {navigationData?.map((item) => (
-                    <CommandItem key={item.title} onSelect={() => window.location.href = item.href} aria-disabled={loading}>
+                    <CommandItem
+                      key={item.title}
+                      onSelect={() => {
+                        if (!loading) window.location.href = item.href;
+                      }}
+                      aria-disabled={loading}
+                      className={loading ? 'pointer-events-none opacity-50' : undefined}
+                    >
                       {item.title}
                     </CommandItem>
                   ))}

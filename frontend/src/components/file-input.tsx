@@ -22,8 +22,6 @@ import {
   FileUploadTrigger,
 } from "@/components/ui/file-upload";
 
-export const title = "Dropzone";
-
 interface FileInputProps {
   forceHover?: boolean;
   onAnalyze?: (file: File) => void;
@@ -56,9 +54,10 @@ const FileInput = ({ forceHover = false, onAnalyze, loading: loadingProp, setLoa
           const feedbackId = saveFeedback(result);
           router.replace(`/feedback/${feedbackId}`);
         }
-      } catch (error: any) {
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : 'Unknown error';
         toast.error('Error analyzing audio', {
-          description: error.message || 'Unknown error',
+          description: message,
         });
       } finally {
         setLoading(false);

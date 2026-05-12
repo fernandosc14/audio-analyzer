@@ -3,14 +3,20 @@
 import * as React from "react";
 import { useParams } from "next/navigation";
 import { getFeedback } from "@/lib/feedback-storage";
+import { fixAudio, downloadFileFromUrl } from "@/lib/fix-audio";
+import { toast } from "sonner";
+import { useRef } from "react";
 import Navbar from "@/components/navbar";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 import { navigationData } from "@/navigationData";
+import type { AnalysisFeedback, AudioIssue, AudioSuggestion } from "@/lib/types";
 
 const FeedbackPage = () => {
   const params = useParams();
   const feedbackId = params?.feedbackId as string;
-  const [feedback, setFeedback] = React.useState<any>(null);
+  const [feedback, setFeedback] = React.useState<AnalysisFeedback | null>(null);
+  const [fixing, setFixing] = React.useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   React.useEffect(() => {
     if (feedbackId) {
@@ -19,9 +25,91 @@ const FeedbackPage = () => {
     }
   }, [feedbackId]);
 
+  const getDownloadUrl = (path: string) => {
+    if (path.startsWith('/')) {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000';
+      return apiUrl + path;
+    }
+    return path;
+  };
+
+  const applyFix = async (input: File | { sourcePath: string }, downloadAfter = false) => {
+    const currentFeedback = feedback;
+    if (!currentFeedback) return;
+
+    toast('Processing auto-fix...');
+    setFixing(true);
+    try {
+      const result = await fixAudio(input, currentFeedback.genre || "");
+      const updated = {
+        ...currentFeedback,
+        fixed_path: result.fixed_path,
+        fixed_analysis: result.fixed_analysis,
+        fixed_score: result.fixed_score,
+        applied_fixes: result.applied_fixes,
+        issues: (result.issues as AudioIssue[] | undefined) || currentFeedback.issues,
+        fixed_issues: result.fixed_issues,
+      };
+      localStorage.setItem(`feedback_${feedbackId}`, JSON.stringify(updated));
+      setFeedback(updated);
+      toast('Auto-fix complete');
+      if (downloadAfter && result.fixed_path) {
+        await downloadFileFromUrl(getDownloadUrl(result.fixed_path));
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Auto-fix failed';
+      toast.error?.(message);
+    } finally {
+      setFixing(false);
+    }
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    await applyFix(files[0], true);
+    e.target.value = "";
+  };
+
+  const handleCorrectedDownload = async () => {
+    if (!feedback) return;
+
+    if (feedback.fixed_path) {
+      setFixing(true);
+      try {
+        await downloadFileFromUrl(getDownloadUrl(feedback.fixed_path));
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Download failed';
+        toast.error?.(message);
+      } finally {
+        setFixing(false);
+      }
+      return;
+    }
+
+    if (feedback.source_path) {
+      await applyFix({ sourcePath: feedback.source_path }, true);
+    } else {
+      fileInputRef.current?.click();
+    }
+  };
+
+  const scoreValue = feedback?.score;
+  const showCorrectionDownload = scoreValue !== undefined && scoreValue < 85;
+  const scoreLabel =
+    scoreValue === undefined
+      ? '--'
+      : scoreValue >= 80
+        ? 'Excellent'
+        : scoreValue >= 60
+          ? 'Good'
+          : scoreValue >= 40
+            ? 'Needs Improvement'
+            : 'Poor';
+
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
-      <Navbar navigationData={navigationData} loading={false} />
+      <Navbar navigationData={navigationData} loading={fixing} />
       <main className="flex-1 w-full flex flex-col items-center gap-8 p-4">
         {feedback ? (
           <div className="w-full max-w-5xl bg-white rounded-2xl shadow-lg p-10 flex flex-col gap-10 border border-gray-200">
@@ -36,7 +124,7 @@ const FeedbackPage = () => {
                     {feedback.score ?? '--'}<span className="text-lg font-normal text-gray-400">/100</span>
                   </div>
                   <div className="text-base font-semibold mt-1 px-3 py-1 rounded-full bg-blue-50 text-blue-700">
-                    {feedback.score >= 80 ? 'Excellent' : feedback.score >= 60 ? 'Good' : feedback.score >= 40 ? 'Needs Improvement' : 'Poor'}
+                    {scoreLabel}
                   </div>
                 </section>
 
@@ -45,7 +133,7 @@ const FeedbackPage = () => {
                   <div className="font-bold text-gray-600 tracking-widest text-xs mb-2 uppercase">ISSUES</div>
                   {Array.isArray(feedback.issues) && feedback.issues.length > 0 ? (
                     <ul className="list-none pl-0 space-y-2">
-                      {feedback.issues.map((issue: any, idx: number) => (
+                      {feedback.issues.map((issue: AudioIssue, idx: number) => (
                         <li key={idx} className="flex items-center gap-3 bg-gray-50 rounded px-3 py-2">
                           <span className="text-lg">
                             {issue.severity === 'high' ? '🔴' : issue.severity === 'medium' ? '🟡' : '🟢'}
@@ -66,7 +154,7 @@ const FeedbackPage = () => {
                   <div className="font-bold text-gray-600 tracking-widest text-xs mb-2 uppercase">SUGGESTIONS</div>
                   {Array.isArray(feedback.ai_suggestions) && feedback.ai_suggestions.length > 0 ? (
                     <Accordion type="multiple" className="w-full">
-                      {feedback.ai_suggestions.map((item: any, idx: number) => {
+                      {feedback.ai_suggestions.map((item: AudioSuggestion, idx: number) => {
                         const isObj = typeof item === 'object' && item !== null;
                         const title = isObj ? item.title || (String(item.text || '')).slice(0, 80) : String(item).slice(0, 80);
                         const text = isObj ? item.text || String(item.title || '') : String(item);
@@ -105,6 +193,28 @@ const FeedbackPage = () => {
                     <span className="text-gray-400">No metrics available.</span>
                   )}
                 </section>
+                {showCorrectionDownload && (
+                  <section className="pt-4">
+                    <div className="font-bold text-gray-600 tracking-widest text-xs mb-2 uppercase">FIX</div>
+                    <div className="flex gap-3 items-center">
+                      <input
+                        ref={fileInputRef}
+                        onChange={handleFileChange}
+                        type="file"
+                        accept="audio/*"
+                        id="fix-file-input"
+                        style={{ display: "none" }}
+                      />
+                      <button
+                        className="px-4 py-2 bg-blue-600 text-white rounded disabled:cursor-not-allowed disabled:opacity-60"
+                        onClick={handleCorrectedDownload}
+                        disabled={fixing}
+                      >
+                        {fixing ? 'Preparing download...' : 'Download corrected music'}
+                      </button>
+                    </div>
+                  </section>
+                )}
               </>
             )}
           </div>

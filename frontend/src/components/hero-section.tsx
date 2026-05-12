@@ -11,7 +11,7 @@ interface HeroSectionProps {
 
 const HeroSection = ({ loading, setLoading }: HeroSectionProps) => {
   const [fileInputHover, setFileInputHover] = useState(false);
-  const fileInputRef = useRef<any>(null);
+  const fileInputRef = useRef<HTMLDivElement | null>(null);
 
   const handleTryItNow = () => {
     setFileInputHover(true);
