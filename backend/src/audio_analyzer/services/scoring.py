@@ -1,6 +1,6 @@
 from typing import Dict, Any, Tuple, List, Optional
 
-from audio_analyzer.adapters.genre_configs import load_config
+from audio_analyzer.adapters.genre_configs import load_config, normalize_genre
 
 
 def get_score_label(score: int) -> str:
@@ -33,8 +33,9 @@ def score_features(analysis: Dict[str, Any], genre: str, issues: Optional[List[D
     base = 100
     breakdown: Dict[str, Any] = {"base": base}
 
-    genre_cfg = load_config(genre or "")
-    breakdown["genre"] = genre or "default"
+    normalized_genre = normalize_genre(genre or "")
+    genre_cfg = load_config(normalized_genre)
+    breakdown["genre"] = normalized_genre
     breakdown["targets"] = genre_cfg
 
     loud = None
@@ -73,12 +74,15 @@ def score_features(analysis: Dict[str, Any], genre: str, issues: Optional[List[D
     if dr is not None:
         min_dr_by_genre = {
             "dubstep": 5.0,
+            "electronic": 5.5,
             "pop": 6.0,
             "hiphop": 6.0,
+            "funk": 6.0,
             "rock": 7.0,
+            "jazz": 10.0,
             "classical": 12.0,
         }
-        min_dr = min_dr_by_genre.get((genre or "").lower(), 8.0)
+        min_dr = min_dr_by_genre.get(normalized_genre, 8.0)
         if float(dr) < min_dr:
             dyn_penalty = min(14, int(round((min_dr - float(dr)) * 2)))
     breakdown["dynamics_penalty"] = dyn_penalty

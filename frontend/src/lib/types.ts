@@ -1,3 +1,5 @@
+import type { GenreValue } from "@/lib/genres";
+
 export type AudioIssue = {
   type?: string;
   severity?: string;
@@ -14,7 +16,7 @@ export type AudioSuggestion =
 
 export type AnalysisFeedback = {
   error?: string;
-  genre?: string;
+  genre?: GenreValue | "default";
   score?: number;
   score_label?: string;
   source_path?: string;

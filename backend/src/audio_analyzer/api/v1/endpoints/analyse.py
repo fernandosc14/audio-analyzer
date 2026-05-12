@@ -10,7 +10,7 @@ from audio_analyzer.core.io import write_temp_file
 from audio_analyzer.services.analysis.features import AudioAnalyzer
 from audio_analyzer.services.scoring import score_features
 from audio_analyzer.services.scoring import get_score_label
-from audio_analyzer.adapters.genre_configs import load_config
+from audio_analyzer.adapters.genre_configs import load_config, normalize_genre
 from audio_analyzer.models.schemas import AnalysisResponse
 from audio_analyzer.config import Settings
 from audio_analyzer.services.analysis.issues import detect_issues
@@ -36,15 +36,13 @@ async def analyze_track(file: UploadFile = File(...), genre: str = Form(...)):
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Could not decode audio: {exc}")
 
+    normalized_genre = normalize_genre(genre)
     analysis = AudioAnalyzer.analyze(y, sr)
-    # rule-based issue detection
     issues = detect_issues(analysis)
-    score, breakdown = score_features(analysis, genre, issues=issues)
+    score, breakdown = score_features(analysis, normalized_genre, issues=issues)
     score_label = get_score_label(score)
-    genre_cfg = load_config(genre)
+    genre_cfg = load_config(normalized_genre)
 
-    # Prepare frontend-friendly shape: include `metrics`, `issues`, and `ai_suggestions`.
-    # build simple AI-ready suggestions from detected issues
     suggestion_map = {
         "clipping": "Apply a gentle limiter and reduce peaks around transient regions.",
         "excessive_bass": "Reduce 60-120Hz with a gentle bell cut to tighten low-end.",
@@ -57,7 +55,7 @@ async def analyze_track(file: UploadFile = File(...), genre: str = Form(...)):
     ai_suggestions = [suggestion_map.get(i["type"], i.get("message")) for i in issues]
 
     payload = {
-        "genre": genre,
+        "genre": normalized_genre,
         "score": int(score),
         "score_label": score_label,
         "source_path": f"/api/storage/{source_name}",

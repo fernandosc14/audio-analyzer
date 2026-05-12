@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { Loader, Upload, X } from "lucide-react";
 import { analyzeAudio } from "@/lib/analyze-audio";
 import { saveFeedback } from "@/lib/feedback-storage";
+import { GENRE_OPTIONS, type GenreValue } from "@/lib/genres";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -33,7 +34,7 @@ interface FileInputProps {
 const FileInput = ({ forceHover = false, onAnalyze, loading: loadingProp, setLoading: setLoadingProp }: FileInputProps) => {
   const [files, setFiles] = React.useState<File[]>([]);
   const [internalLoading, setInternalLoading] = React.useState(false);
-  const [genre, setGenre] = React.useState<string>("");
+  const [genre, setGenre] = React.useState<GenreValue>("pop");
 
   const loading = loadingProp !== undefined ? loadingProp : internalLoading;
   const setLoading = setLoadingProp || setInternalLoading;
@@ -70,25 +71,19 @@ const FileInput = ({ forceHover = false, onAnalyze, loading: loadingProp, setLoa
   return (
     <>
       <div className="w-full max-w-md mb-4">
-        <label htmlFor="genre-select" className="block text-sm font-medium mb-1">Gênero musical</label>
+        <label htmlFor="genre-select" className="block text-sm font-medium mb-1">Music genre</label>
         <select
           id="genre-select"
           className="w-full border rounded px-2 py-1"
           value={genre}
-          onChange={e => setGenre(e.target.value)}
+          onChange={e => setGenre(e.target.value as GenreValue)}
           disabled={loading}
         >
-          <option value="">Selecione o gênero</option>
-          <option value="pop">Pop</option>
-          <option value="rock">Rock</option>
-          <option value="hiphop">Hip-Hop</option>
-          <option value="eletronica">Eletrônica</option>
-          <option value="jazz">Jazz</option>
-          <option value="classica">Clássica</option>
-          <option value="sertanejo">Sertanejo</option>
-          <option value="funk">Funk</option>
-          <option value="dubstep">Dubstep</option>
-          <option value="outro">Outro</option>
+          {GENRE_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
         </select>
       </div>
       {loading && (

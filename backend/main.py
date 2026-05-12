@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import sys
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import uvicorn
@@ -15,10 +16,18 @@ logging.basicConfig(
 )
 _logger = logging.getLogger("audio_analyzer")
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    _logger.info("Audio Analyzer backend started")
+    yield
+    _logger.info("Audio Analyzer backend stopped")
+
+
 app = FastAPI(
     title="Audio Analyzer",
     description="Professional music track evaluation API with genre adaptive scoring.",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 _FRONTEND_ORIGINS = [
@@ -45,15 +54,6 @@ except Exception as exc:
     raise
 
 app.include_router(api_router, prefix="/api")
-
-@app.on_event("startup")
-async def _startup() -> None:
-    _logger.info("Audio Analyzer backend started")
-
-
-@app.on_event("shutdown")
-async def _shutdown() -> None:
-    _logger.info("Audio Analyzer backend stopped")
 
 if __name__ == "__main__":
     module_dir = Path(__file__).resolve().parent
