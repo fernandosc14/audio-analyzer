@@ -109,7 +109,8 @@ const FeedbackPage = () => {
             ? 'Needs Improvement'
             : 'Poor';
 
-  const [showMetricsDetails, setShowMetricsDetails] = React.useState(false);
+  
+  const [verbosity, setVerbosity] = React.useState<'basic' | 'advanced'>('basic');
 
   const metricEntries: [string, unknown][] = feedback && feedback.metrics && typeof feedback.metrics === 'object'
     ? Object.entries(feedback.metrics)
@@ -124,7 +125,7 @@ const FeedbackPage = () => {
     const others = metricEntries.filter(([k]) => !mainMetricEntries.find(([mk]) => mk === k)).slice(0, needed);
     mainMetricEntries = mainMetricEntries.concat(others);
   }
-  const otherMetricEntries = metricEntries.filter(([k]) => !mainMetricEntries.find(([mk]) => mk === k));
+  
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
@@ -210,39 +211,37 @@ const FeedbackPage = () => {
 
                 {/* METRICS */}
                 <section>
-                  <div className="font-bold text-gray-600 tracking-widest text-xs mb-2 uppercase">METRICS</div>
+                  <div className="mb-2 flex items-center justify-between">
+                    <div className="font-bold text-gray-600 tracking-widest text-xs mb-2 uppercase">METRICS</div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        className={"px-2 py-1 text-sm rounded cursor-pointer " + (verbosity === 'basic' ? 'bg-blue-600 text-white' : 'bg-gray-100')}
+                        onClick={() => { setVerbosity('basic'); }}
+                      >
+                        Basic
+                      </button>
+                      <button
+                        className={"px-2 py-1 text-sm rounded cursor-pointer " + (verbosity === 'advanced' ? 'bg-blue-600 text-white' : 'bg-gray-100')}
+                        onClick={() => { setVerbosity('advanced'); }}
+                      >
+                        Advanced
+                      </button>
+                    </div>
+                  </div>
+
                   {metricEntries.length > 0 ? (
                     <>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 text-base">
-                        {mainMetricEntries.map(([key, value]) => (
-                          <div key={key} className="flex justify-between items-center bg-gray-50 rounded px-3 py-2">
-                            <span className="font-medium text-gray-600">{key.replace(/_/g, ' ')}:</span>
-                            <span className="text-gray-800 font-semibold">
-                              {typeof value === 'number' ? (value as number).toFixed(2) : String(value)}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                      {otherMetricEntries.length > 0 && (
-                        <div className="mt-3">
-                          <button
-                            className="text-sm underline cursor-pointer text-gray-600"
-                            onClick={() => setShowMetricsDetails(s => !s)}
-                          >
-                            {showMetricsDetails ? 'Hide details' : `Show details (${otherMetricEntries.length})`}
-                          </button>
-                          {showMetricsDetails && (
-                            <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-gray-700">
-                              {otherMetricEntries.map(([key, value]) => (
-                                <div key={key} className="flex justify-between items-center bg-gray-50 rounded px-3 py-2">
-                                  <span className="text-gray-600">{key.replace(/_/g, ' ')}:</span>
-                                  <span className="font-semibold">{typeof value === 'number' ? (value as number).toFixed(2) : String(value)}</span>
-                                </div>
-                              ))}
+                          {(verbosity === 'basic' ? mainMetricEntries : metricEntries).map(([key, value]) => (
+                            <div key={key} className="flex justify-between items-center bg-gray-50 rounded px-3 py-2">
+                              <span className="font-medium text-gray-600">{key.replace(/_/g, ' ')}:</span>
+                              <span className="text-gray-800 font-semibold">
+                                {typeof value === 'number' ? (value as number).toFixed(2) : String(value)}
+                              </span>
                             </div>
-                          )}
-                        </div>
-                      )}
+                          ))}
+                      </div>
+                      
                     </>
                   ) : (
                     <span className="text-gray-400">No metrics available.</span>
@@ -271,7 +270,7 @@ const FeedbackPage = () => {
                           <div className="text-sm text-gray-600">Score: <span className="font-semibold text-gray-900">{scoreValue ?? '--'}</span></div>
                           <div className="mt-3">
                             {feedback?.source_path ? (
-                              <div className="text-sm font-medium text-gray-700">Original file available</div>
+                                <div className="text-sm font-medium text-gray-700">Original file available</div>
                             ) : (
                               <div className="text-sm text-gray-400">No original file</div>
                             )}
