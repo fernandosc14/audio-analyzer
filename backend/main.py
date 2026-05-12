@@ -18,6 +18,9 @@ _logger = logging.getLogger("audio_analyzer")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    removed = cleanup_temp_files()
+    if removed:
+        _logger.info("Removed %s stale temporary audio files", removed)
     _logger.info("Audio Analyzer backend started")
     yield
     _logger.info("Audio Analyzer backend stopped")
@@ -49,6 +52,7 @@ if str(src_path) not in sys.path:
 
 try:
     from audio_analyzer.api.v1.routes import router as api_router
+    from audio_analyzer.core.io import cleanup_temp_files
 except Exception as exc:
     _logger.exception("Failed to import API router: %s", exc)
     raise

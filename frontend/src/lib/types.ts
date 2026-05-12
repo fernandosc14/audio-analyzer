@@ -31,5 +31,7 @@ export type AnalysisFeedback = {
   genre_cfg?: Record<string, unknown>;
   issues?: AudioIssue[];
   fixed_issues?: AudioIssue[];
+  suggestions?: AudioSuggestion[];
+  suggestions_source?: "groq" | "rules" | string;
   ai_suggestions?: AudioSuggestion[];
 };

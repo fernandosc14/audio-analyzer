@@ -34,6 +34,7 @@ if BaseSettings:
     class Settings(BaseSettings):
         cors_allow_origins: List[str] = ["http://localhost:3000", "http://localhost:5173"]
         tmp_dir: str = "tmp_uploads"
+        tmp_file_ttl_hours: int = 24
         max_upload_mb: int = 50
         groq_api_key: Optional[str] = None
         groq_model: str = "llama-3.3-70b-versatile"
@@ -55,6 +56,7 @@ else:
     class Settings:
         cors_allow_origins: List[str] = ["http://localhost:3000", "http://localhost:5173"]
         tmp_dir: str = "tmp_uploads"
+        tmp_file_ttl_hours: int = 24
         max_upload_mb: int = 50
         groq_api_key: Optional[str] = None
         groq_model: str = "llama-3.3-70b-versatile"

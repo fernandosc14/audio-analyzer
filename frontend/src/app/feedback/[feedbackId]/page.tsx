@@ -97,6 +97,7 @@ const FeedbackPage = () => {
   const scoreValue = feedback?.score;
   const showCorrectionDownload = scoreValue !== undefined && scoreValue < 85;
   const fixedScoreValue = feedback?.fixed_score;
+  const suggestions = feedback?.suggestions || feedback?.ai_suggestions || [];
   const scoreLabel =
     scoreValue === undefined
       ? '--'
@@ -153,9 +154,9 @@ const FeedbackPage = () => {
                 {/* SUGGESTIONS */}
                 <section className="pb-2 border-b border-gray-100">
                   <div className="font-bold text-gray-600 tracking-widest text-xs mb-2 uppercase">SUGGESTIONS</div>
-                  {Array.isArray(feedback.ai_suggestions) && feedback.ai_suggestions.length > 0 ? (
+                  {suggestions.length > 0 ? (
                     <Accordion type="multiple" className="w-full">
-                      {feedback.ai_suggestions.map((item: AudioSuggestion, idx: number) => {
+                      {suggestions.map((item: AudioSuggestion, idx: number) => {
                         const isObj = typeof item === 'object' && item !== null;
                         const title = isObj ? item.title || (String(item.text || '')).slice(0, 80) : String(item).slice(0, 80);
                         const text = isObj ? item.text || String(item.title || '') : String(item);
