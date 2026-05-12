@@ -14,6 +14,7 @@ from audio_analyzer.adapters.genre_configs import load_config, normalize_genre
 from audio_analyzer.models.schemas import AnalysisResponse
 from audio_analyzer.config import Settings
 from audio_analyzer.services.analysis.issues import detect_issues
+from audio_analyzer.services.suggestions import generate_suggestions
 
 router = APIRouter()
 
@@ -43,16 +44,13 @@ async def analyze_track(file: UploadFile = File(...), genre: str = Form(...)):
     score_label = get_score_label(score)
     genre_cfg = load_config(normalized_genre)
 
-    suggestion_map = {
-        "clipping": "Apply a gentle limiter and reduce peaks around transient regions.",
-        "excessive_bass": "Reduce 60-120Hz with a gentle bell cut to tighten low-end.",
-        "weak_highs": "Boost presence around 6-12kHz carefully to restore air.",
-        "over_compressed": "Reduce compression ratio or increase attack to restore dynamics.",
-        "phase_issue": "Check stereo phase and consider mid/side correction.",
-        "mono_like": "Consider widening techniques to add stereo interest.",
-    }
-
-    ai_suggestions = [suggestion_map.get(i["type"], i.get("message")) for i in issues]
+    suggestions, suggestions_source = generate_suggestions(
+        analysis=analysis,
+        genre=normalized_genre,
+        score=int(score),
+        issues=issues,
+        settings=settings,
+    )
 
     payload = {
         "genre": normalized_genre,
@@ -65,6 +63,8 @@ async def analyze_track(file: UploadFile = File(...), genre: str = Form(...)):
         "score_breakdown": breakdown,
         "genre_cfg": genre_cfg,
         "issues": issues,
-        "ai_suggestions": ai_suggestions,
+        "suggestions": suggestions,
+        "suggestions_source": suggestions_source,
+        "ai_suggestions": suggestions,
     }
     return jsonable_encoder(payload)

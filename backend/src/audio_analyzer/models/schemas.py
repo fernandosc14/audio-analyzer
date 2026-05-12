@@ -12,6 +12,8 @@ class AnalysisResponse(BaseModel):
     genre_cfg: Optional[Dict[str, Any]] = None
     metrics: Optional[Dict[str, Any]] = None
     issues: Optional[List[Dict[str, Any]]] = None
+    suggestions: Optional[List[Any]] = None
+    suggestions_source: Optional[str] = None
     ai_suggestions: Optional[List[Any]] = None
 
 class FixResponse(BaseModel):

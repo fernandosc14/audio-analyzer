@@ -35,6 +35,8 @@ def test_analyze_returns_score_and_reusable_source_path():
     assert payload["source_filename"] == "tone.wav"
     assert isinstance(payload["metrics"], dict)
     assert isinstance(payload["issues"], list)
+    assert isinstance(payload["suggestions"], list)
+    assert payload["suggestions_source"] in {"rules", "groq"}
 
     stored_name = payload["source_path"].split("/")[-1]
     assert (Path(TMP_DIR) / stored_name).exists()
