@@ -116,6 +116,23 @@ const FeedbackPage = () => {
             ? 'Needs Improvement'
             : 'Poor';
 
+  const [showMetricsDetails, setShowMetricsDetails] = React.useState(false);
+
+  const metricEntries: [string, unknown][] = feedback && feedback.metrics && typeof feedback.metrics === 'object'
+    ? Object.entries(feedback.metrics)
+    : [];
+
+  const preferredKeys = ['loudness', 'clipping', 'dynamics', 'stereo', 'issues'];
+  let mainMetricEntries = metricEntries.filter(([k]) =>
+    preferredKeys.some(pk => k.toLowerCase().includes(pk))
+  );
+  if (mainMetricEntries.length < 4) {
+    const needed = 4 - mainMetricEntries.length;
+    const others = metricEntries.filter(([k]) => !mainMetricEntries.find(([mk]) => mk === k)).slice(0, needed);
+    mainMetricEntries = mainMetricEntries.concat(others);
+  }
+  const otherMetricEntries = metricEntries.filter(([k]) => !mainMetricEntries.find(([mk]) => mk === k));
+
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
       <Navbar navigationData={navigationData} loading={fixing} />
@@ -201,17 +218,39 @@ const FeedbackPage = () => {
                 {/* METRICS */}
                 <section>
                   <div className="font-bold text-gray-600 tracking-widest text-xs mb-2 uppercase">METRICS</div>
-                  {feedback.metrics && typeof feedback.metrics === 'object' ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 text-base">
-                      {Object.entries(feedback.metrics).map(([key, value]) => (
-                        <div key={key} className="flex justify-between items-center bg-gray-50 rounded px-3 py-2">
-                          <span className="font-medium text-gray-600">{key.replace(/_/g, ' ')}:</span>
-                          <span className="text-gray-800 font-semibold">
-                            {typeof value === 'number' ? value.toFixed(2) : String(value)}
-                          </span>
+                  {metricEntries.length > 0 ? (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 text-base">
+                        {mainMetricEntries.map(([key, value]) => (
+                          <div key={key} className="flex justify-between items-center bg-gray-50 rounded px-3 py-2">
+                            <span className="font-medium text-gray-600">{key.replace(/_/g, ' ')}:</span>
+                            <span className="text-gray-800 font-semibold">
+                              {typeof value === 'number' ? (value as number).toFixed(2) : String(value)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      {otherMetricEntries.length > 0 && (
+                        <div className="mt-3">
+                          <button
+                            className="text-sm underline cursor-pointer text-gray-600"
+                            onClick={() => setShowMetricsDetails(s => !s)}
+                          >
+                            {showMetricsDetails ? 'Hide details' : `Show details (${otherMetricEntries.length})`}
+                          </button>
+                          {showMetricsDetails && (
+                            <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-gray-700">
+                              {otherMetricEntries.map(([key, value]) => (
+                                <div key={key} className="flex justify-between items-center bg-gray-50 rounded px-3 py-2">
+                                  <span className="text-gray-600">{key.replace(/_/g, ' ')}:</span>
+                                  <span className="font-semibold">{typeof value === 'number' ? (value as number).toFixed(2) : String(value)}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </div>
-                      ))}
-                    </div>
+                      )}
+                    </>
                   ) : (
                     <span className="text-gray-400">No metrics available.</span>
                   )}
@@ -229,7 +268,7 @@ const FeedbackPage = () => {
                         style={{ display: "none" }}
                       />
                       <button
-                        className="px-4 py-2 bg-blue-600 text-white rounded disabled:cursor-not-allowed disabled:opacity-60"
+                        className="px-4 py-2 bg-blue-600 text-white rounded-md disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer hover:bg-blue-700 transition"
                         onClick={handleCorrectedDownload}
                         disabled={fixing}
                       >
