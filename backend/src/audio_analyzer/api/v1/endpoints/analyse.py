@@ -18,6 +18,8 @@ from audio_analyzer.services.suggestions import generate_suggestions
 
 router = APIRouter()
 
+
+@router.post("", response_model=AnalysisResponse, include_in_schema=False)
 @router.post("/", response_model=AnalysisResponse)
 async def analyze_track(file: UploadFile = File(...), genre: str = Form(...)):
     settings = Settings()

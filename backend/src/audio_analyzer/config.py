@@ -30,9 +30,17 @@ def _dotenv_value(name: str) -> Optional[str]:
     return None
 
 
+def _dotenv_csv(name: str) -> Optional[List[str]]:
+    value = _dotenv_value(name)
+    if not value:
+        return None
+    return [item.strip() for item in value.split(",") if item.strip()]
+
+
 if BaseSettings:
     class Settings(BaseSettings):
         cors_allow_origins: List[str] = ["http://localhost:3000", "http://localhost:5173"]
+        cors_allow_origin_regex: Optional[str] = r"https://.*\.vercel\.app"
         tmp_dir: str = "tmp_uploads"
         tmp_file_ttl_hours: int = 24
         max_upload_mb: int = 50
@@ -52,9 +60,12 @@ if BaseSettings:
                 self.groq_api_key = _dotenv_value("GROQ_API_KEY")
             self.groq_model = _dotenv_value("GROQ_MODEL") or self.groq_model
             self.groq_base_url = _dotenv_value("GROQ_BASE_URL") or self.groq_base_url
+            self.cors_allow_origins = _dotenv_csv("CORS_ALLOW_ORIGINS") or self.cors_allow_origins
+            self.cors_allow_origin_regex = _dotenv_value("CORS_ALLOW_ORIGIN_REGEX") or self.cors_allow_origin_regex
 else:
     class Settings:
         cors_allow_origins: List[str] = ["http://localhost:3000", "http://localhost:5173"]
+        cors_allow_origin_regex: Optional[str] = r"https://.*\.vercel\.app"
         tmp_dir: str = "tmp_uploads"
         tmp_file_ttl_hours: int = 24
         max_upload_mb: int = 50
@@ -67,3 +78,5 @@ else:
             self.groq_api_key = _dotenv_value("GROQ_API_KEY")
             self.groq_model = _dotenv_value("GROQ_MODEL") or self.groq_model
             self.groq_base_url = _dotenv_value("GROQ_BASE_URL") or self.groq_base_url
+            self.cors_allow_origins = _dotenv_csv("CORS_ALLOW_ORIGINS") or self.cors_allow_origins
+            self.cors_allow_origin_regex = _dotenv_value("CORS_ALLOW_ORIGIN_REGEX") or self.cors_allow_origin_regex

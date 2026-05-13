@@ -24,6 +24,7 @@ def _resolve_source_path(source_path: str) -> Path:
     return candidate
 
 
+@router.post("", summary="Apply auto-fix to uploaded audio", include_in_schema=False)
 @router.post("/", summary="Apply auto-fix to uploaded audio")
 async def fix_track(
     file: Optional[UploadFile] = File(None),

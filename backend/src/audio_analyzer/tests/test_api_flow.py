@@ -42,6 +42,35 @@ def test_analyze_returns_score_and_reusable_source_path():
     assert (Path(TMP_DIR) / stored_name).exists()
 
 
+def test_analyze_accepts_path_without_trailing_slash():
+    client = TestClient(app)
+    response = client.post(
+        "/api/analyze",
+        data={"genre": "pop"},
+        files={"file": ("tone.wav", _wav_bytes(), "audio/wav")},
+    )
+
+    assert response.status_code == 200
+    assert response.history == []
+
+
+def test_vercel_preview_origin_is_allowed():
+    client = TestClient(app)
+    response = client.options(
+        "/api/analyze",
+        headers={
+            "Origin": "https://audio-analyzer-bwusvi69w-fernandosc14s-projects.vercel.app",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+
+    assert response.status_code == 200
+    assert (
+        response.headers["access-control-allow-origin"]
+        == "https://audio-analyzer-bwusvi69w-fernandosc14s-projects.vercel.app"
+    )
+
+
 def test_fix_accepts_source_path_and_storage_downloads_result():
     client = TestClient(app)
     analyze_response = client.post(

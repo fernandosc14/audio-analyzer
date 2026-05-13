@@ -16,6 +16,19 @@ logging.basicConfig(
 )
 _logger = logging.getLogger("audio_analyzer")
 
+src_path = Path(__file__).resolve().parent / "src"
+if str(src_path) not in sys.path:
+    sys.path.insert(0, str(src_path))
+
+try:
+    from audio_analyzer.config import Settings
+    from audio_analyzer.api.v1.routes import router as api_router
+    from audio_analyzer.core.io import cleanup_temp_files
+except Exception as exc:
+    _logger.exception("Failed to import API router: %s", exc)
+    raise
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     removed = cleanup_temp_files()
@@ -33,29 +46,15 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-_FRONTEND_ORIGINS = [
-    "http://localhost:3000",
-    "http://localhost:5173",
-    "http://localhost:4173",
-]
+settings = Settings()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=_FRONTEND_ORIGINS,
+    allow_origins=settings.cors_allow_origins,
+    allow_origin_regex=settings.cors_allow_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-src_path = Path(__file__).resolve().parent / "src"
-if str(src_path) not in sys.path:
-    sys.path.insert(0, str(src_path))
-
-try:
-    from audio_analyzer.api.v1.routes import router as api_router
-    from audio_analyzer.core.io import cleanup_temp_files
-except Exception as exc:
-    _logger.exception("Failed to import API router: %s", exc)
-    raise
 
 app.include_router(api_router, prefix="/api")
 
