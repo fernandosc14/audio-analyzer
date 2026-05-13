@@ -1,5 +1,4 @@
 import numpy as np
-import librosa
 from typing import Dict, Any
 
 from audio_analyzer.services.analysis import loudness as loudness_mod
@@ -22,19 +21,8 @@ class AudioAnalyzer:
         except Exception:
             out["rms_dbfs"] = None
 
-        # tempo
-        try:
-            tempo, _ = librosa.beat.beat_track(y=y, sr=sr, trim=False)
-            out["tempo"] = float(tempo)
-        except Exception:
-            out["tempo"] = None
-
-        # spectral centroid (Hz)
-        try:
-            sc = librosa.feature.spectral_centroid(y=y, sr=sr)
-            out["spectral_centroid"] = float(np.mean(sc)) if sc.size else None
-        except Exception:
-            out["spectral_centroid"] = None
+        out["tempo"] = None
+        out["spectral_centroid"] = None
 
         # loudness details
         try:

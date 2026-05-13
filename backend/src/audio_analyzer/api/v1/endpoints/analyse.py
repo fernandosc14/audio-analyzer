@@ -7,6 +7,8 @@ from fastapi.encoders import jsonable_encoder
 
 import numpy as np
 import librosa
+import soundfile as sf
+from scipy.signal import resample_poly
 
 from audio_analyzer.core.io import write_temp_file
 from audio_analyzer.services.analysis.features import AudioAnalyzer
@@ -20,6 +22,29 @@ from audio_analyzer.services.suggestions import generate_suggestions
 
 router = APIRouter()
 _logger = logging.getLogger(__name__)
+
+
+def _decode_audio(contents: bytes, settings: Settings) -> tuple[np.ndarray, int]:
+    target_sr = settings.analysis_sample_rate
+    max_duration = settings.max_analysis_duration_seconds
+
+    try:
+        audio_io = io.BytesIO(contents)
+        info = sf.info(audio_io)
+        frames = int(info.samplerate * max_duration) if max_duration > 0 else -1
+        audio_io.seek(0)
+        y, sr = sf.read(audio_io, always_2d=True, frames=frames)
+        y = y.T.astype(np.float32, copy=False)
+        if sr != target_sr and target_sr > 0:
+            gcd = np.gcd(sr, target_sr)
+            y = resample_poly(y, target_sr // gcd, sr // gcd, axis=-1).astype(np.float32, copy=False)
+            sr = target_sr
+        return y, sr
+    except Exception:
+        audio_io = io.BytesIO(contents)
+        duration = max_duration if max_duration > 0 else None
+        y, sr = librosa.load(audio_io, sr=target_sr, mono=False, duration=duration)
+        return y, sr
 
 
 @router.post("", response_model=AnalysisResponse, include_in_schema=False)
@@ -45,14 +70,7 @@ async def analyze_track(file: UploadFile = File(...), genre: str = Form(...)):
     write_temp_file(source_name, contents)
 
     try:
-        audio_io = io.BytesIO(contents)
-        duration = settings.max_analysis_duration_seconds
-        y, sr = librosa.load(
-            audio_io,
-            sr=settings.analysis_sample_rate,
-            mono=False,
-            duration=duration if duration > 0 else None,
-        )
+        y, sr = _decode_audio(contents, settings)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Could not decode audio: {exc}")
     _logger.info(

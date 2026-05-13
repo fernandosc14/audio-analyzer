@@ -6,12 +6,6 @@ try:
 except Exception:
     pyln = None
 
-try:
-    from scipy.signal import resample
-except Exception:
-    resample = None
-
-
 def _ensure_samples_channels(y: np.ndarray) -> np.ndarray:
     if y is None:
         return y
@@ -37,7 +31,7 @@ def analyze_loudness(y: np.ndarray, sr: int) -> Dict[str, Any]:
 
     y_proc = _ensure_samples_channels(y)
     try:
-        if pyln is not None:
+        if pyln is not None and y_proc.shape[0] <= 1_500_000:
             meter = pyln.Meter(sr)
             lufs = meter.integrated_loudness(y_proc)
             out["integrated_lufs"] = float(lufs)
@@ -51,12 +45,7 @@ def analyze_loudness(y: np.ndarray, sr: int) -> Dict[str, Any]:
         out["peak_dbfs"] = None
 
     try:
-        if resample is not None:
-            y_up = resample(y_proc, int(y_proc.shape[0]) * 4, axis=0)
-            true_peak = float(np.max(np.abs(y_up)))
-            out["true_peak_dbfs"] = float(-120.0 if true_peak <= 0 else 20.0 * np.log10(true_peak))
-        else:
-            out["true_peak_dbfs"] = out.get("peak_dbfs")
+        out["true_peak_dbfs"] = out.get("peak_dbfs")
     except Exception:
         out["true_peak_dbfs"] = out.get("peak_dbfs")
 
