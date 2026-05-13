@@ -1,5 +1,6 @@
 import numpy as np
 from typing import Dict, Any
+from scipy.signal import resample_poly
 
 try:
     import pyloudnorm as pyln
@@ -17,6 +18,11 @@ def _ensure_samples_channels(y: np.ndarray) -> np.ndarray:
             return y.T
         return y
     return y
+
+
+def _true_peak_excerpt(y_proc: np.ndarray, sr: int, seconds: int = 30) -> np.ndarray:
+    max_samples = max(1, int(sr * seconds))
+    return y_proc[:max_samples]
 
 
 def analyze_loudness(y: np.ndarray, sr: int) -> Dict[str, Any]:
@@ -45,7 +51,10 @@ def analyze_loudness(y: np.ndarray, sr: int) -> Dict[str, Any]:
         out["peak_dbfs"] = None
 
     try:
-        out["true_peak_dbfs"] = out.get("peak_dbfs")
+        excerpt = _true_peak_excerpt(y_proc, sr)
+        y_up = resample_poly(excerpt, 4, 1, axis=0)
+        true_peak = float(np.max(np.abs(y_up)))
+        out["true_peak_dbfs"] = float(-120.0 if true_peak <= 0 else 20.0 * np.log10(true_peak))
     except Exception:
         out["true_peak_dbfs"] = out.get("peak_dbfs")
 

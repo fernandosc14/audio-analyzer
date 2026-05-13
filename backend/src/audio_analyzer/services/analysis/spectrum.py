@@ -20,16 +20,6 @@ def _to_mono(y: np.ndarray) -> np.ndarray:
     return np.mean(y, axis=1)
 
 
-def band_energy(y: np.ndarray, sr: int, low: float, high: float) -> float:
-    S = np.abs(librosa.stft(y, n_fft=4096, hop_length=2048))
-    freqs = librosa.fft_frequencies(sr=sr, n_fft=4096)
-    idx = np.where((freqs >= low) & (freqs < high))[0]
-    if idx.size == 0:
-        return 0.0
-    band = S[idx, :]
-    return float(np.mean(band ** 2))
-
-
 def analyze_spectrum(y: np.ndarray, sr: int) -> Dict[str, Any]:
     out: Dict[str, Any] = {f"energy_{k}": 0.0 for k in FREQ_BANDS.keys()}
     if y is None or y.size == 0:

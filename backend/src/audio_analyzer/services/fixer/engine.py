@@ -121,9 +121,6 @@ def process_file(path: str, genre: str = "", aggressive: bool = False) -> Dict[s
         y_work = boost_highs(y_work, sr, cutoff=6000, boost_db=boost)
         applied.append(f"High-frequency lift applied ({boost:g} dB)")
 
-    if not can_run_spectral_fix and any(i.get("type") in {"excessive_bass", "muddy_mids", "weak_highs"} for i in issues):
-        applied.append("Spectral EQ skipped on long file to keep processing stable")
-
     working_candidate = _evaluate(y_work, sr, genre, applied)
     candidates.append(working_candidate)
 
