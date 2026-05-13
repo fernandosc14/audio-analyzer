@@ -38,6 +38,7 @@ const FileInput = ({ forceHover = false, onAnalyze, loading: loadingProp, setLoa
   const [files, setFiles] = React.useState<File[]>([]);
   const [internalLoading, setInternalLoading] = React.useState(false);
   const [genre, setGenre] = React.useState<GenreValue>("pop");
+  const analyzingRef = React.useRef(false);
 
   const loading = loadingProp !== undefined ? loadingProp : internalLoading;
   const setLoading = setLoadingProp || setInternalLoading;
@@ -45,10 +46,15 @@ const FileInput = ({ forceHover = false, onAnalyze, loading: loadingProp, setLoa
   const router = useRouter();
 
   const handleFileChange = async (newFiles: File[]) => {
+    if (analyzingRef.current) {
+      return;
+    }
+
     if (newFiles.length > 0) {
       const file = newFiles[0];
 
       setFiles(newFiles);
+      analyzingRef.current = true;
       setLoading(true);
       try {
         if (onAnalyze) {
@@ -64,6 +70,7 @@ const FileInput = ({ forceHover = false, onAnalyze, loading: loadingProp, setLoa
           description: message,
         });
       } finally {
+        analyzingRef.current = false;
         setLoading(false);
       }
     } else {

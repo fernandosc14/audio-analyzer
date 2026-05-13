@@ -11,8 +11,8 @@ services:
       - ./tmp_uploads:/app/tmp_uploads
     environment:
       - MAX_UPLOAD_MB=10
-      - MAX_ANALYSIS_DURATION_SECONDS=180
-      - ANALYSIS_SAMPLE_RATE=32000
+      - MAX_ANALYSIS_DURATION_SECONDS=60
+      - ANALYSIS_SAMPLE_RATE=22050
       - AUDIO_TMP_DIR=/app/tmp_uploads
       - TMP_FILE_TTL_HOURS=24
     ports:

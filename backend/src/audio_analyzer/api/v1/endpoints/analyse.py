@@ -63,7 +63,9 @@ async def analyze_track(file: UploadFile = File(...), genre: str = Form(...)):
     )
 
     normalized_genre = normalize_genre(genre)
+    _logger.info("Extracting features for %s", file.filename)
     analysis = AudioAnalyzer.analyze(y, sr)
+    _logger.info("Extracted features for %s", file.filename)
     issues = detect_issues(analysis)
     score, breakdown = score_features(analysis, normalized_genre, issues=issues)
     score_label = get_score_label(score)
