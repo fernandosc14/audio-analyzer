@@ -1,4 +1,5 @@
 from typing import Dict, Any, Tuple, List, Optional
+import math
 
 from audio_analyzer.adapters.genre_configs import load_config, normalize_genre
 
@@ -21,12 +22,20 @@ def _range_penalty(value: Any, target_range: Tuple[float, float], scale: float, 
     except Exception:
         return 0
 
+    if not math.isfinite(numeric):
+        return 0
+
     low, high = target_range
     if low <= numeric <= high:
         return 0
 
     distance = low - numeric if numeric < low else numeric - high
-    return min(cap, int(round(distance * scale)))
+    try:
+        if not math.isfinite(distance):
+            return 0
+        return min(cap, int(round(distance * scale)))
+    except Exception:
+        return 0
 
 
 def score_features(analysis: Dict[str, Any], genre: str, issues: Optional[List[Dict[str, Any]]] = None) -> Tuple[int, Dict[str, Any]]:
