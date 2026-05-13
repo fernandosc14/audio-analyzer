@@ -8,6 +8,7 @@ WORKDIR /app
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        build-essential \
+       curl \
        ffmpeg \
        libsndfile1 \
     && rm -rf /var/lib/apt/lists/*
@@ -23,7 +24,7 @@ COPY . /app
 # Ensure tmp uploads directory exists
 RUN mkdir -p /app/tmp_uploads
 
-ENV TMP_UPLOADS_DIR=/app/tmp_uploads
+ENV AUDIO_TMP_DIR=/app/tmp_uploads
 
 EXPOSE 8000
 

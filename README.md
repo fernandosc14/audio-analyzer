@@ -52,6 +52,22 @@ npm run lint
 npm run build
 ```
 
+## Docker
+
+For local Docker runs, copy `.env.example` to `.env` and keep the real Groq key in `backend/.env` or another secret store used by your deploy target. The compose file reads `backend/.env` for backend-only secrets.
+
+```bash
+docker compose up --build
+```
+
+The app will be available at `http://localhost:3000` and the API at `http://localhost:8000`.
+
+For production, set `NEXT_PUBLIC_API_URL` before building the frontend image so the browser calls the deployed API URL:
+
+```bash
+NEXT_PUBLIC_API_URL=https://api.example.com docker compose build frontend
+```
+
 ## Runtime Files
 
-The backend writes uploads and corrected exports to `backend/tmp_uploads/`. These files are temporary runtime artifacts and are ignored by git.
+The backend writes uploads and corrected exports to `backend/tmp_uploads/` when running locally, or to `tmp_uploads/` when running through Docker Compose. These files are temporary runtime artifacts and are ignored by git.
