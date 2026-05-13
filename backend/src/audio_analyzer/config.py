@@ -42,7 +42,9 @@ if BaseSettings:
         cors_allow_origin_regex: Optional[str] = r"https://.*\.vercel\.app"
         tmp_dir: str = "tmp_uploads"
         tmp_file_ttl_hours: int = 24
-        max_upload_mb: int = 50
+        max_upload_mb: int = 10
+        max_analysis_duration_seconds: int = 180
+        analysis_sample_rate: int = 32000
         groq_api_key: Optional[str] = None
         groq_model: str = "llama-3.3-70b-versatile"
         groq_base_url: str = "https://api.groq.com/openai/v1"
@@ -71,7 +73,9 @@ else:
         cors_allow_origin_regex: Optional[str] = r"https://.*\.vercel\.app"
         tmp_dir: str = "tmp_uploads"
         tmp_file_ttl_hours: int = 24
-        max_upload_mb: int = 50
+        max_upload_mb: int = 10
+        max_analysis_duration_seconds: int = 180
+        analysis_sample_rate: int = 32000
         groq_api_key: Optional[str] = None
         groq_model: str = "llama-3.3-70b-versatile"
         groq_base_url: str = "https://api.groq.com/openai/v1"

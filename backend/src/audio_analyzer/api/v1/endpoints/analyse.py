@@ -46,10 +46,21 @@ async def analyze_track(file: UploadFile = File(...), genre: str = Form(...)):
 
     try:
         audio_io = io.BytesIO(contents)
-        y, sr = librosa.load(audio_io, sr=None, mono=False)
+        duration = settings.max_analysis_duration_seconds
+        y, sr = librosa.load(
+            audio_io,
+            sr=settings.analysis_sample_rate,
+            mono=False,
+            duration=duration if duration > 0 else None,
+        )
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Could not decode audio: {exc}")
-    _logger.info("Decoded %s at %s Hz", file.filename, sr)
+    _logger.info(
+        "Decoded %s at %s Hz with max duration %ss",
+        file.filename,
+        sr,
+        settings.max_analysis_duration_seconds,
+    )
 
     normalized_genre = normalize_genre(genre)
     analysis = AudioAnalyzer.analyze(y, sr)

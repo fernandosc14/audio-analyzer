@@ -30,6 +30,9 @@ interface FileInputProps {
   setLoading?: (v: boolean) => void;
 }
 
+const MAX_UPLOAD_MB = 10;
+const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
+
 
 const FileInput = ({ forceHover = false, onAnalyze, loading: loadingProp, setLoading: setLoadingProp }: FileInputProps) => {
   const [files, setFiles] = React.useState<File[]>([]);
@@ -109,7 +112,7 @@ const FileInput = ({ forceHover = false, onAnalyze, loading: loadingProp, setLoa
       )}
       <FileUpload
         maxFiles={1}
-        maxSize={20 * 1024 * 1024}
+        maxSize={MAX_UPLOAD_BYTES}
         accept=".wav,.mp3,audio/wav,audio/mpeg,audio/mp3"
         className={cn(
           "w-full max-w-md h-full text-black hover:bg-teal-500 hover:text-white transition-colors rounded-lg cursor-pointer",
@@ -123,7 +126,7 @@ const FileInput = ({ forceHover = false, onAnalyze, loading: loadingProp, setLoa
           if (message.toLowerCase().includes('file type')) {
             errorMsg = 'Only WAV or MP3 files are allowed.';
           } else if (message.toLowerCase().includes('file size')) {
-            errorMsg = 'File size must be 20MB or less.';
+            errorMsg = `File size must be ${MAX_UPLOAD_MB}MB or less.`;
           }
           toast.error('File rejected', {
             description: `"${file.name.length > 20 ? file.name.slice(0, 20) + '...' : file.name}" - ${errorMsg}`,
@@ -142,7 +145,7 @@ const FileInput = ({ forceHover = false, onAnalyze, loading: loadingProp, setLoa
             </div>
             <p className="text-sm font-medium">Drag & drop files here</p>
             <p className="text-xs">
-              Or click to browse (max 1 file, up to 20MB)
+              Or click to browse (max 1 file, up to {MAX_UPLOAD_MB}MB)
             </p>
           </div>
           <FileUploadTrigger asChild>
