@@ -11,6 +11,7 @@ services:
       - ./tmp_uploads:/app/tmp_uploads
     environment:
       - MAX_UPLOAD_MB=10
+      - ANALYSIS_MODE=full
       - MAX_ANALYSIS_DURATION_SECONDS=60
       - ANALYSIS_SAMPLE_RATE=22050
       - AUDIO_TMP_DIR=/app/tmp_uploads

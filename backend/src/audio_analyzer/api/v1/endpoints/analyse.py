@@ -25,6 +25,10 @@ _logger = logging.getLogger(__name__)
 
 
 def _decode_audio(contents: bytes, settings: Settings) -> tuple[np.ndarray, int]:
+    if settings.analysis_mode.lower() == "full":
+        audio_io = io.BytesIO(contents)
+        return librosa.load(audio_io, sr=None, mono=False)
+
     target_sr = settings.analysis_sample_rate
     max_duration = settings.max_analysis_duration_seconds
 
@@ -74,10 +78,10 @@ async def analyze_track(file: UploadFile = File(...), genre: str = Form(...)):
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Could not decode audio: {exc}")
     _logger.info(
-        "Decoded %s at %s Hz with max duration %ss",
+        "Decoded %s at %s Hz with analysis mode %s",
         file.filename,
         sr,
-        settings.max_analysis_duration_seconds,
+        settings.analysis_mode,
     )
 
     normalized_genre = normalize_genre(genre)

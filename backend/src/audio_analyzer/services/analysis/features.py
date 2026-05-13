@@ -2,6 +2,7 @@ import numpy as np
 import librosa
 from typing import Dict, Any
 
+from audio_analyzer.config import Settings
 from audio_analyzer.services.analysis import loudness as loudness_mod
 from audio_analyzer.services.analysis import spectrum as spectrum_mod
 from audio_analyzer.services.analysis import dynamics as dynamics_mod
@@ -36,23 +37,27 @@ class AudioAnalyzer:
         except Exception:
             out["rms_dbfs"] = None
 
-        metric_excerpt = _metric_excerpt(y, sr)
+        settings = Settings()
+        metric_audio = _metric_excerpt(y, sr) if settings.analysis_mode.lower() == "fast" else y
 
         # tempo
         try:
-            tempo, _ = librosa.beat.beat_track(y=metric_excerpt, sr=sr, trim=False)
+            tempo, _ = librosa.beat.beat_track(y=metric_audio, sr=sr, trim=False)
             out["tempo"] = float(np.asarray(tempo).reshape(-1)[0])
         except Exception:
             out["tempo"] = None
 
         # spectral centroid (Hz)
         try:
-            sc = librosa.feature.spectral_centroid(
-                y=metric_excerpt,
-                sr=sr,
-                n_fft=2048,
-                hop_length=2048,
-            )
+            if settings.analysis_mode.lower() == "fast":
+                sc = librosa.feature.spectral_centroid(
+                    y=metric_audio,
+                    sr=sr,
+                    n_fft=2048,
+                    hop_length=2048,
+                )
+            else:
+                sc = librosa.feature.spectral_centroid(y=metric_audio, sr=sr)
             out["spectral_centroid"] = float(np.mean(sc)) if sc.size else None
         except Exception:
             out["spectral_centroid"] = None

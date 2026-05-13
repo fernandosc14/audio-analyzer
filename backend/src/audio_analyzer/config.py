@@ -43,6 +43,7 @@ if BaseSettings:
         tmp_dir: str = "tmp_uploads"
         tmp_file_ttl_hours: int = 24
         max_upload_mb: int = 10
+        analysis_mode: str = "full"
         max_analysis_duration_seconds: int = 60
         analysis_sample_rate: int = 22050
         groq_api_key: Optional[str] = None
@@ -74,6 +75,7 @@ else:
         tmp_dir: str = "tmp_uploads"
         tmp_file_ttl_hours: int = 24
         max_upload_mb: int = 10
+        analysis_mode: str = "full"
         max_analysis_duration_seconds: int = 60
         analysis_sample_rate: int = 22050
         groq_api_key: Optional[str] = None

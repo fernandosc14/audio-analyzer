@@ -18,6 +18,13 @@ from .export import save_wav, export_mp3
 
 
 def _load_audio(path: str, settings: Settings):
+    if settings.analysis_mode.lower() == "full":
+        y, sr = sf.read(path, always_2d=False)
+        y = y.astype("float32")
+        if y.ndim == 2 and y.shape[1] <= 2 < y.shape[0]:
+            y = y.T
+        return y, int(sr)
+
     y, sr = sf.read(path, always_2d=True)
     y = y.T.astype("float32", copy=False)
     target_sr = settings.analysis_sample_rate
@@ -109,20 +116,29 @@ def process_file(path: str, genre: str = "", aggressive: bool = False) -> Dict[s
     if any(i.get("type") == "clipping" for i in issues) or (peak_db_val is not None and peak_db_val > limiter_threshold):
         y_work = apply_limiter(y_work, threshold_db=limiter_threshold)
         applied.append(f"Limiter applied at {limiter_threshold} dBFS")
+        if settings.analysis_mode.lower() == "full":
+            candidates.append(_evaluate(y_work, sr, genre, applied))
 
-    can_run_spectral_fix = y_work.shape[-1] <= sr * 45
+    can_run_spectral_fix = settings.analysis_mode.lower() == "full" or y_work.shape[-1] <= sr * 45
     if can_run_spectral_fix and any(i.get("type") in {"excessive_bass", "muddy_mids"} for i in issues):
         reduction = 3.0 if aggressive else 2.0
         y_work = reduce_low_end(y_work, sr, low=60, high=250, reduction_db=reduction)
         applied.append(f"Low-end cleanup applied ({reduction:g} dB)")
+        if settings.analysis_mode.lower() == "full":
+            candidates.append(_evaluate(y_work, sr, genre, applied))
 
     if can_run_spectral_fix and any(i.get("type") == "weak_highs" for i in issues):
         boost = 2.0 if aggressive else 1.25
         y_work = boost_highs(y_work, sr, cutoff=6000, boost_db=boost)
         applied.append(f"High-frequency lift applied ({boost:g} dB)")
+        if settings.analysis_mode.lower() == "full":
+            candidates.append(_evaluate(y_work, sr, genre, applied))
 
-    working_candidate = _evaluate(y_work, sr, genre, applied)
-    candidates.append(working_candidate)
+    if settings.analysis_mode.lower() == "full" and candidates:
+        working_candidate = candidates[-1]
+    else:
+        working_candidate = _evaluate(y_work, sr, genre, applied)
+        candidates.append(working_candidate)
 
     target_lufs = _target_lufs_for_genre(genre, working_candidate["analysis"].get("integrated_lufs"))
     if target_lufs is not None:
