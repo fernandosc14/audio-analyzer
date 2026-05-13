@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { Loader, Upload, X } from "lucide-react";
+import { ChevronDown, Loader, Music2, Upload, X } from "lucide-react";
 import { analyzeAudio } from "@/lib/analyze-audio";
 import { saveFeedback } from "@/lib/feedback-storage";
 import { GENRE_OPTIONS, type GenreValue } from "@/lib/genres";
@@ -71,20 +71,35 @@ const FileInput = ({ forceHover = false, onAnalyze, loading: loadingProp, setLoa
   return (
     <>
       <div className="w-full max-w-md mb-4">
-        <label htmlFor="genre-select" className="block text-sm font-medium mb-1">Music genre</label>
-        <select
-          id="genre-select"
-          className="w-full border rounded px-2 py-1"
-          value={genre}
-          onChange={e => setGenre(e.target.value as GenreValue)}
-          disabled={loading}
+        <label
+          htmlFor="genre-select"
+          className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-black/60"
         >
-          {GENRE_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+          <Music2 className="size-4 text-teal-500" />
+          Music genre
+        </label>
+        <div
+          className={cn(
+            "relative rounded-lg border border-black/10 bg-white shadow-sm transition-all",
+            "focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/20",
+            loading && "opacity-60"
+          )}
+        >
+          <select
+            id="genre-select"
+            className="h-12 w-full appearance-none rounded-lg bg-transparent px-4 pr-11 text-sm font-semibold text-black outline-none cursor-pointer disabled:cursor-not-allowed"
+            value={genre}
+            onChange={e => setGenre(e.target.value as GenreValue)}
+            disabled={loading}
+          >
+            {GENRE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-black/45" />
+        </div>
       </div>
       {loading && (
         <div className="w-full flex justify-center items-center mb-4">
