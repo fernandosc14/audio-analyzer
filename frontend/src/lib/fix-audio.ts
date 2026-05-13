@@ -1,4 +1,5 @@
 type FixAudioInput = File | { sourcePath: string };
+const FIX_TIMEOUT_MS = 120_000;
 
 export interface FixAudioResult {
   fixed_path: string;
@@ -19,11 +20,35 @@ export async function fixAudio(input: FixAudioInput, genre?: string, aggressive?
   if (genre) formData.append('genre', genre);
   formData.append('aggressive', aggressive ? 'true' : 'false');
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000';
-  const response = await fetch(`${apiUrl}/api/fix`, {
-    method: 'POST',
-    body: formData,
-  });
-  if (!response.ok) throw new Error('Failed to fix audio');
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), FIX_TIMEOUT_MS);
+
+  let response: Response;
+  try {
+    response = await fetch(`${apiUrl}/api/fix`, {
+      method: 'POST',
+      body: formData,
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new Error('Audio correction timed out. Try a shorter file or try again in a moment.');
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timeout);
+  }
+
+  if (!response.ok) {
+    let detail = '';
+    try {
+      const payload = await response.json();
+      detail = typeof payload.detail === 'string' ? `: ${payload.detail}` : '';
+    } catch {
+      detail = '';
+    }
+    throw new Error(`Failed to fix audio (${response.status})${detail}`);
+  }
   return response.json();
 }
 

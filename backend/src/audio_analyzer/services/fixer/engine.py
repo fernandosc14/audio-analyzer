@@ -3,8 +3,10 @@ from pathlib import Path
 import re
 import numpy as np
 import soundfile as sf
+from scipy.signal import resample_poly
 
 from ...core.io import TMP_DIR
+from ...config import Settings
 from ..analysis.features import AudioAnalyzer
 from ..analysis.issues import detect_issues
 from ..scoring import score_features
@@ -15,11 +17,14 @@ from .limiter import apply_limiter
 from .export import save_wav, export_mp3
 
 
-def _load_audio(path: str):
-    y, sr = sf.read(path, always_2d=False)
-    y = y.astype("float32")
-    if y.ndim == 2 and y.shape[1] <= 2 < y.shape[0]:
-        y = y.T
+def _load_audio(path: str, settings: Settings):
+    y, sr = sf.read(path, always_2d=True)
+    y = y.T.astype("float32", copy=False)
+    target_sr = settings.analysis_sample_rate
+    if target_sr > 0 and sr != target_sr:
+        gcd = np.gcd(int(sr), int(target_sr))
+        y = resample_poly(y, target_sr // gcd, sr // gcd, axis=-1).astype("float32", copy=False)
+        sr = target_sr
     return y, int(sr)
 
 
@@ -83,7 +88,8 @@ def _fixed_filename(path: str) -> str:
 
 
 def process_file(path: str, genre: str = "", aggressive: bool = False) -> Dict[str, Any]:
-    y, sr = _load_audio(path)
+    settings = Settings()
+    y, sr = _load_audio(path, settings)
     original_candidate = _evaluate(y, sr, genre, [])
     original = original_candidate["analysis"]
     issues = original_candidate["issues"]
@@ -103,23 +109,27 @@ def process_file(path: str, genre: str = "", aggressive: bool = False) -> Dict[s
     if any(i.get("type") == "clipping" for i in issues) or (peak_db_val is not None and peak_db_val > limiter_threshold):
         y_work = apply_limiter(y_work, threshold_db=limiter_threshold)
         applied.append(f"Limiter applied at {limiter_threshold} dBFS")
-        candidates.append(_evaluate(y_work, sr, genre, applied))
 
-    if any(i.get("type") in {"excessive_bass", "muddy_mids"} for i in issues):
+    can_run_spectral_fix = y_work.shape[-1] <= sr * 45
+    if can_run_spectral_fix and any(i.get("type") in {"excessive_bass", "muddy_mids"} for i in issues):
         reduction = 3.0 if aggressive else 2.0
         y_work = reduce_low_end(y_work, sr, low=60, high=250, reduction_db=reduction)
         applied.append(f"Low-end cleanup applied ({reduction:g} dB)")
-        candidates.append(_evaluate(y_work, sr, genre, applied))
 
-    if any(i.get("type") == "weak_highs" for i in issues):
+    if can_run_spectral_fix and any(i.get("type") == "weak_highs" for i in issues):
         boost = 2.0 if aggressive else 1.25
         y_work = boost_highs(y_work, sr, cutoff=6000, boost_db=boost)
         applied.append(f"High-frequency lift applied ({boost:g} dB)")
-        candidates.append(_evaluate(y_work, sr, genre, applied))
 
-    target_lufs = _target_lufs_for_genre(genre, candidates[-1]["analysis"].get("integrated_lufs"))
+    if not can_run_spectral_fix and any(i.get("type") in {"excessive_bass", "muddy_mids", "weak_highs"} for i in issues):
+        applied.append("Spectral EQ skipped on long file to keep processing stable")
+
+    working_candidate = _evaluate(y_work, sr, genre, applied)
+    candidates.append(working_candidate)
+
+    target_lufs = _target_lufs_for_genre(genre, working_candidate["analysis"].get("integrated_lufs"))
     if target_lufs is not None:
-        y_work = _normalize_loudness(y_work, candidates[-1]["analysis"], target_lufs)
+        y_work = _normalize_loudness(y_work, working_candidate["analysis"], target_lufs)
         applied.append(f"Loudness normalized toward {target_lufs:g} LUFS")
         candidates.append(_evaluate(y_work, sr, genre, applied))
 
