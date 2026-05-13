@@ -1,5 +1,7 @@
 from fastapi import APIRouter, File, Form, UploadFile, HTTPException
 import io
+import logging
+import time
 import uuid
 from fastapi.encoders import jsonable_encoder
 
@@ -17,11 +19,13 @@ from audio_analyzer.services.analysis.issues import detect_issues
 from audio_analyzer.services.suggestions import generate_suggestions
 
 router = APIRouter()
+_logger = logging.getLogger(__name__)
 
 
 @router.post("", response_model=AnalysisResponse, include_in_schema=False)
 @router.post("/", response_model=AnalysisResponse)
 async def analyze_track(file: UploadFile = File(...), genre: str = Form(...)):
+    started_at = time.perf_counter()
     settings = Settings()
     contents = await file.read()
     if not contents:
@@ -29,6 +33,13 @@ async def analyze_track(file: UploadFile = File(...), genre: str = Form(...)):
     # enforce reasonable size
     if len(contents) > settings.max_upload_mb * 1024 * 1024:
         raise HTTPException(status_code=413, detail="File too large")
+
+    _logger.info(
+        "Starting analysis for %s (%0.2f MB, genre=%s)",
+        file.filename,
+        len(contents) / (1024 * 1024),
+        genre,
+    )
 
     source_name = f"orig_{uuid.uuid4().hex}_{file.filename}"
     write_temp_file(source_name, contents)
@@ -38,6 +49,7 @@ async def analyze_track(file: UploadFile = File(...), genre: str = Form(...)):
         y, sr = librosa.load(audio_io, sr=None, mono=False)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Could not decode audio: {exc}")
+    _logger.info("Decoded %s at %s Hz", file.filename, sr)
 
     normalized_genre = normalize_genre(genre)
     analysis = AudioAnalyzer.analyze(y, sr)
@@ -52,6 +64,13 @@ async def analyze_track(file: UploadFile = File(...), genre: str = Form(...)):
         score=int(score),
         issues=issues,
         settings=settings,
+    )
+    _logger.info(
+        "Finished analysis for %s in %0.2fs (score=%s, suggestions=%s)",
+        file.filename,
+        time.perf_counter() - started_at,
+        int(score),
+        suggestions_source,
     )
 
     payload = {
