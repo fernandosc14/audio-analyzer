@@ -21,7 +21,7 @@ GENRE_CONFIGS: Dict[str, Dict[str, Range]] = {
         "clipping": (0.0, 0.12),
     },
     "dubstep": {
-        "loudness": (-8.0, -3.5),
+        "loudness": (-6.0, -3.5),
         "dynamic_range": (0.2, 0.45),
         "spectral_centroid": (800.0, 3500.0),
         "tempo": (135.0, 145.0),
