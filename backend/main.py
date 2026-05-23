@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -47,9 +48,13 @@ app = FastAPI(
 )
 
 settings = Settings()
+
+cors_env = os.getenv("CORS_ALLOW_ORIGINS", "http://localhost:3000")
+allowed_origins = [origin.strip() for origin in cors_env.split(",")]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins_list,
+    allow_origins=allowed_origins,
     allow_origin_regex=settings.cors_allow_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
