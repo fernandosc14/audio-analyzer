@@ -1,149 +1,86 @@
-# Audio Mix Analyzer
+![Audio Mix Analyzer — Next.js, TypeScript, FastAPI, Python and Docker](docs/mix.svg)
 
-Audio Mix Analyzer evaluates and improves audio masters. It analyzes a track's loudness, dynamics, spectral balance, clipping, and stereo image, reports detected mix issues and a quality score, and can optionally generate corrected exports.
+Upload a track, choose its genre and see where the mix falls outside typical ranges for loudness, dynamics and tonal balance. Check for clipping and stereo issues, then compare the original with a corrected WAV.
 
-## Table of contents
+[Run locally](#quick-start) · [API example](#api-example) · [Scoring logic](backend/src/audio_analyzer/services/scoring.py) · [Tests](backend/src/audio_analyzer/tests)
 
-- Overview
-- Key features
-- Repository layout
-- Requirements
-- Quick start (Docker)
-- Local development
-- Testing
-- Configuration
-- Contributing
-- License and contact
+## How the score works
 
-## Overview
+The Python analyzer starts at **100** and subtracts points for detected issues and measurements outside the selected genre’s target ranges. For example, clipping costs 25 points. If that’s the only penalty, the mix scores **75/100**.
 
-This repository contains a two-part application:
+Use the score to decide what to listen for. The results page shows the original and corrected scores side by side so you can compare the changes by ear.
 
-- Backend: a FastAPI service that performs audio analysis, scoring, and optional corrective processing.
-- Frontend: a Next.js application that provides the user interface for uploading audio, showing analysis results, and downloading corrected exports.
+## Behind the scenes
 
-The system is designed for local development and containerized deployment using Docker Compose.
+**One upload, two operations.** The [FastAPI analysis endpoint](backend/src/audio_analyzer/api/v1/endpoints/analyse.py) returns a temporary `source_path`. The Next.js client can send that path to the [correction endpoint](backend/src/audio_analyzer/api/v1/endpoints/fix.py) instead of uploading the same track twice.
 
-## Key features
+**Optional AI feedback.** The [suggestion service](backend/src/audio_analyzer/services/suggestions.py) uses Groq to explain detected issues when configured. If the key is missing or the request fails, built-in rules provide feedback. The score stays independent of the model.
 
-- Per-genre analysis (loudness, dynamics, spectrum, stereo, clipping)
-- Issue detection and scoring (0–100)
-- On-demand corrective processing (fix and export)
-- Temporary storage of uploads/exports to avoid re-uploading the same file
+## Quick start
 
-## Repository layout
+Run both services locally with Docker Compose. You can analyze and correct a mix without an AI API key.
 
-Top-level layout (important folders):
-
-- `backend/` — FastAPI app, analysis engine, scoring, and fixer modules
-- `frontend/` — Next.js web app and UI components
-- `tmp_uploads/` — runtime temporary artifacts (ignored by git)
-
-Inside `backend/` you will find the analysis and fixer implementations under `src/audio_analyzer/` (services, models, api routes and adapters).
-
-## Requirements
-
-- Docker and Docker Compose (recommended for an identical environment)
-- Python 3.10+ for local backend development
-- Node 18+ and npm for local frontend development
-
-## Quick start (Docker Compose)
-
-1. Copy and adapt environment templates as needed (example in the repo):
-
-   - Copy `.env.example` to `backend/.env` and fill secrets used by the backend.
-
-2. Build and start services:
-
-```powershell
+```bash
+git clone https://github.com/fernandosc14/audio-analyzer.git
+cd audio-analyzer
+cp .env.example backend/.env
 docker compose up --build
 ```
 
-3. After the services start:
+Open [the app](http://localhost:3000) or explore the [interactive API docs](http://localhost:8000/docs). The default Compose upload limit is **10 MB**.
 
-- Frontend: http://localhost:3000
-- Backend API: http://localhost:8000
+For local rule-based feedback, set `AI_SUGGESTIONS_ENABLED=false` in `backend/.env` before starting. To enable Groq, set it to `true` and provide `GROQ_API_KEY` in the same file. Keep the key out of version control.
 
-Notes:
+## API example
 
-- For production builds of the frontend, ensure `NEXT_PUBLIC_API_URL` is set to the deployed API host before building the frontend image.
+Replace `./mix.wav` with the path to your own audio file.
 
-## Local development
+```bash
+curl -F "file=@./mix.wav" -F "genre=eletronica" http://localhost:8000/api/analyze/
+```
 
-Backend (development):
+The response includes the score, metrics, issues, suggestions, their source (`rules` or `groq`) and the temporary path to the upload. See the [API flow tests](backend/src/audio_analyzer/tests/test_api_flow.py) for a complete analysis, correction and download example.
 
-1. Create and activate a Python virtual environment.
-2. Install dependencies from `backend/requirements.txt`.
-3. Run the FastAPI server from the `backend/` folder:
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/api/health/` | Check service availability |
+| POST | `/api/analyze/` | Analyze a file for a selected genre |
+| POST | `/api/fix/` | Process a file or reuse a temporary source path |
+| GET | `/api/storage/{filename}` | Download a stored file |
 
-```powershell
+## Development
+
+The Docker images use Python 3.11 and Node.js 20. For local development, start each service in a separate terminal from the repository root.
+
+**Backend** · Activate a Python virtual environment first.
+
+```bash
+cd backend
+python -m pip install -r requirements.txt
 python -m uvicorn main:app --reload
 ```
 
-Frontend (development):
-
-1. Change to the `frontend/` folder.
-2. Install dependencies and start the dev server:
-
-```bash
-npm install
-npm run dev
-```
-
-3. Optionally set the API base URL for local development:
-
-```powershell
-setx NEXT_PUBLIC_API_URL "http://127.0.0.1:8000"
-```
-
-## Testing
-
-Backend tests are located under `backend/src/audio_analyzer/tests`.
-
-Run tests from the `backend/` folder using pytest:
-
-```powershell
-python -m pytest src\\audio_analyzer\\tests
-```
-
-Frontend quality checks:
+**Frontend**
 
 ```bash
 cd frontend
-npm run lint
-npm run build
+npm ci
+npm run dev
 ```
 
-## Configuration and environment
+Set `NEXT_PUBLIC_API_URL` before building the frontend if the API runs on a different host. Compose mounts temporary audio files in `./tmp_uploads`. The backend checks for expired files on startup.
 
-- `backend/.env`: backend-specific secrets and runtime configuration. Do not commit secrets to version control.
-- `NEXT_PUBLIC_API_URL`: frontend environment variable that points the browser to the backend API host.
+## Checks
 
-Runtime temporary files are written to `backend/tmp_uploads/` (local runs) or `tmp_uploads/` when using Docker Compose. These directories are intended for transient files and are excluded from source control.
+Run from the repository root after installing both sets of dependencies.
+
+```bash
+(cd backend && python -m pytest src/audio_analyzer/tests)
+(cd frontend && npm run lint && npm run build)
+```
+
+The backend suite covers scoring, suggestions, temporary file cleanup and the upload-to-download flow.
 
 ## Contributing
 
-Contributions are welcome. For code changes:
-
-1. Open an issue describing the change or bug.
-2. Create a feature branch and submit a pull request with tests and concise description.
-
-Coding standards and guidelines:
-
-- Keep functions and modules small and focused.
-- Add or update tests for new behavior or bug fixes.
-- Run the backend test suite and frontend linters before opening a PR.
-
-## Contact
-
-For questions or to report issues, open an issue on the repository.
-
----
-
-If you want, I can also:
-
-- run the backend tests and fix any simple issues found
-- add a minimal `CONTRIBUTING.md` and `LICENSE`
-- adapt the README to include API route documentation examples
-
-Tell me which follow-up you prefer.
+[Open an issue](https://github.com/fernandosc14/audio-analyzer/issues) to discuss a change. Include relevant tests and a short description with your pull request.
